@@ -752,5 +752,5 @@ export function renderResearch(parent,data,helpers) {
   portfolioPanel(destination('portfolio'),data,helpers);
   backtestPanel(destination('portfolio'),data,helpers);
   const descriptions={business:'Segment and dimensional facts from issuer disclosures.',expectations:'Source-linked management guidance and earnings text.',insiders:'Reported insider ownership transactions.',peers:'Compare growth, returns and margins across issuers.',screener:'Filter the local company universe by fundamentals.',portfolio:'Evaluate a weighted group of holdings.',backtest:'Inspect historical returns of a fixed universe.',dcf:'Model cash flows and test growth and discount assumptions.',macro:'Inspect FRED history and rolling correlations.',benchmark:'Compare the stock with SPY or QQQ on matched dates.'};
-  for(const [id,copy] of Object.entries(descriptions)){const el=parent.querySelector('#'+id);const summary=el?.querySelector('summary');if(summary){const n=element('span',copy,summary);n.className='tool-desc';}}
+  for(const [id,copy] of Object.entries(descriptions)){const el=parent.querySelector('#'+id);const summary=el?.querySelector('summary');if(summary){const n=helpers.element('span',copy,summary);n.className='tool-desc';}}
 }

@@ -65,6 +65,7 @@ test('company workspace renders a useful overview and switches statements and re
   try {
     await import('../public/app.js');
     await new Promise(resolve=>setTimeout(resolve,0));
+    assert.equal(elements.status.textContent,'','The company shell must finish initial rendering');
     const root=elements.company;
     const views=root.querySelectorAll('.workspace-view');
     const byView=name=>views.find(node=>node.dataset.view===name);
