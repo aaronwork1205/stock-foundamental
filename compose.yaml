@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: fundamentals
+      POSTGRES_PASSWORD: fundamentals
+      POSTGRES_DB: fundamentals
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fundamentals"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - fundamentals-data:/var/lib/postgresql/data
+  web:
+    build: .
+    environment:
+      DATABASE_URL: postgres://fundamentals:fundamentals@postgres/fundamentals
+      SEC_USER_AGENT: ${SEC_USER_AGENT:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+  worker:
+    build: .
+    command: ["node", "worker.mjs"]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://fundamentals:fundamentals@postgres/fundamentals
+      SEC_USER_AGENT: ${SEC_USER_AGENT:-}
+      EIGHT_K_CONCURRENCY: ${EIGHT_K_CONCURRENCY:-4}
+      SEED_TICKERS: ${SEED_TICKERS:-NVDA,AAPL,MSFT}
+    depends_on:
+      postgres:
+        condition: service_healthy
+volumes:
+  fundamentals-data:

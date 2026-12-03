@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Stock Fundamentals</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <a href="/" class="brand"><span aria-hidden="true">▥</span> Stock Fundamentals</a>
+      <form id="search">
+        <label for="query">Company or ticker</label>
+        <input id="query" type="search" placeholder="Search a company or ticker" autocomplete="off" required>
+        <button>Search</button>
+      </form>
+      <button id="theme" type="button" aria-label="Switch color theme">Light mode</button>
+    </div>
+  </header>
+  <main>
+    <p id="status" role="status"></p>
+    <ul id="results" aria-label="Search results"></ul>
+    <div id="company"></div>
+  </main>
+</body>
+</html>

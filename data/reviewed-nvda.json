@@ -1,0 +1,328 @@
+{
+  "cik": 1045810,
+  "name": "NVIDIA CORP",
+  "filings": [
+    {
+      "accession": "0001045810-25-000230",
+      "form": "10-Q",
+      "filed": "2025-11-19",
+      "accepted_at": "2025-11-19T21:36:17Z",
+      "report_date": "2025-10-26",
+      "items": "",
+      "document": "nvda-20251026.htm",
+      "source": "nvda-20251026.htm",
+      "facts": [
+        [
+          "Current Debt (Total)",
+          null,
+          "2025-10-26",
+          "USD",
+          999000000
+        ]
+      ]
+    },
+    {
+      "accession": "0001045810-26-000019",
+      "form": "8-K",
+      "filed": "2026-02-25",
+      "accepted_at": "2026-02-25T16:31:25-05:00",
+      "report_date": "2026-02-25",
+      "items": "2.02,9.01",
+      "document": "nvda-20260225.htm",
+      "source": "q4fy26pr.htm",
+      "facts": [
+        [
+          "Diluted EPS",
+          "2025-10-27",
+          "2026-01-25",
+          "USD/shares",
+          1.76
+        ]
+      ]
+    },
+    {
+      "accession": "0001045810-26-000075",
+      "form": "10-Q",
+      "filed": "2026-08-26",
+      "accepted_at": "2026-08-26T16:36:00-04:00",
+      "report_date": "2026-07-26",
+      "items": "",
+      "document": "nvda-20260726.htm",
+      "source": "nvda-20260726.htm",
+      "facts": [
+        [
+          "Shares Outstanding",
+          null,
+          "2026-08-21",
+          "shares",
+          24100000000
+        ]
+      ]
+    },
+    {
+      "accession": "0001045810-26-000088",
+      "form": "8-K",
+      "filed": "2026-11-17",
+      "accepted_at": "2026-11-17T16:20:51-05:00",
+      "report_date": "2026-11-17",
+      "items": "2.02,9.01",
+      "document": "nvda-20261117.htm",
+      "source": "supplementalfinancialinfor.htm",
+      "facts": [
+        [
+          "Revenue",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          115844000000
+        ],
+        [
+          "Net Income",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          65287000000
+        ],
+        [
+          "Diluted EPS",
+          "2026-07-27",
+          "2026-10-25",
+          "USD/shares",
+          2.7
+        ],
+        [
+          "Long-Term Debt",
+          null,
+          "2026-10-25",
+          "USD",
+          32371000000
+        ],
+        [
+          "Cost of Revenue",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          29168000000
+        ],
+        [
+          "Gross Profit",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          86676000000
+        ],
+        [
+          "R&D Expense",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          7454000000
+        ],
+        [
+          "SG&A Expense",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          1702000000
+        ],
+        [
+          "Operating Income",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          77520000000
+        ],
+        [
+          "Income Before Tax",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          79017000000
+        ],
+        [
+          "Income Tax Expense",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          13730000000
+        ],
+        [
+          "Operating Cash Flow",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          48253000000
+        ],
+        [
+          "Capital Expenditures",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          4422000000
+        ],
+        [
+          "Stock-Based Compensation",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          2088000000
+        ],
+        [
+          "Depreciation and Amortization",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          1254000000
+        ],
+        [
+          "Share Repurchases",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          22122000000
+        ],
+        [
+          "Dividends Paid",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          6026000000
+        ],
+        [
+          "Debt Repayment",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          1000000000
+        ],
+        [
+          "Acquisitions",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          2718000000
+        ],
+        [
+          "Share Issuance",
+          "2026-07-27",
+          "2026-10-25",
+          "USD",
+          279000000
+        ],
+        [
+          "Basic EPS",
+          "2026-07-27",
+          "2026-10-25",
+          "USD/shares",
+          2.71
+        ],
+        [
+          "Diluted Weighted Average Shares",
+          "2026-07-27",
+          "2026-10-25",
+          "shares",
+          24186000000
+        ],
+        [
+          "Diluted EPS",
+          "2025-07-28",
+          "2025-10-26",
+          "USD/shares",
+          1.3
+        ],
+        [
+          "Diluted EPS",
+          "2026-04-27",
+          "2026-07-26",
+          "USD/shares",
+          2.46,
+          "q3fy27pr.htm"
+        ],
+        [
+          "Cash and Cash Equivalents",
+          null,
+          "2026-10-25",
+          "USD",
+          29089000000
+        ],
+        [
+          "Marketable Debt Securities",
+          null,
+          "2026-10-25",
+          "USD",
+          24423000000
+        ],
+        [
+          "Marketable Equity Securities",
+          null,
+          "2026-10-25",
+          "USD",
+          44219000000
+        ],
+        [
+          "Accounts Receivable",
+          null,
+          "2026-10-25",
+          "USD",
+          81033000000
+        ],
+        [
+          "Inventory",
+          null,
+          "2026-10-25",
+          "USD",
+          39724000000
+        ],
+        [
+          "Current Assets",
+          null,
+          "2026-10-25",
+          "USD",
+          221994000000
+        ],
+        [
+          "Total Assets",
+          null,
+          "2026-10-25",
+          "USD",
+          372188000000
+        ],
+        [
+          "Accounts Payable",
+          null,
+          "2026-10-25",
+          "USD",
+          21074000000
+        ],
+        [
+          "Current Debt (Total)",
+          null,
+          "2026-10-25",
+          "USD",
+          0
+        ],
+        [
+          "Current Liabilities",
+          null,
+          "2026-10-25",
+          "USD",
+          54361000000
+        ],
+        [
+          "Total Liabilities",
+          null,
+          "2026-10-25",
+          "USD",
+          105522000000
+        ],
+        [
+          "Shareholders’ Equity",
+          null,
+          "2026-10-25",
+          "USD",
+          266666000000
+        ]
+      ]
+    }
+  ]
+}
