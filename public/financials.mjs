@@ -7,6 +7,7 @@ export const days = row => (Date.parse(row.period_end)-Date.parse(row.period_sta
 const cashMetrics = groups['Cash Flow'].filter(metric=>metric!=='Free Cash Flow');
 const additiveIncome = groups['Income Statement'].filter(metric=>!metric.endsWith('EPS') && !metric.endsWith('Shares'));
 export function prepare(financials) {
+  financials=financials.filter(row=>row.value!=null && String(row.value).trim()!=='' && Number.isFinite(Number(row.value)));
   const rows = [...financials];
   for (const debt of financials.filter(row=>row.metric==='Marketable Debt Securities' && !row.period_start)) {
     const equity=financials.find(row=>row.metric==='Marketable Equity Securities' && !row.period_start && row.period_end===debt.period_end && row.unit===debt.unit);

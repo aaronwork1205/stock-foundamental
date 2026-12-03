@@ -22,7 +22,7 @@ class Node {
   setAttribute(key,value) {this.attributes[key]=String(value);if(key==='class')this.className=String(value);}
   removeAttribute(key) {delete this.attributes[key];}
   addEventListener(name,handler) {(this.handlers[name] ||= []).push(handler);}
-  emit(name) {for(const handler of this.handlers[name] || [])handler({target:this,preventDefault(){}});}
+  emit(name) {this['on'+name]?.({target:this,preventDefault(){}});for(const handler of this.handlers[name] || [])handler({target:this,preventDefault(){}});}
   querySelectorAll(selector) {
     const match=node=>selector.startsWith('#') ? node.id===selector.slice(1) :
       selector.startsWith('.') ? node.className.split(/\s+/).includes(selector.slice(1)) : node.tag===selector;

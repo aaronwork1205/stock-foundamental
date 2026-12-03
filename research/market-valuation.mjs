@@ -10,7 +10,7 @@ function trailing(rows,metric,end) {
   const quarters=[];
   for (const row of candidates) if (!quarters.some(item=>item.period_end===row.period_end)) quarters.push(row);
   const latest=quarters.slice(0,4);
-  if (latest.length!==4 || latest.some(row=>row.unit!==latest[0].unit) ||
+  if (latest.length!==4 || latest[0].period_end!==end || latest.some(row=>row.unit!==latest[0].unit) ||
       !latest.slice(1).every((row,i)=>new Date(Date.parse(row.period_end)+day).toISOString().slice(0,10)===latest[i].period_start)) return null;
   return {value:latest.reduce((sum,row)=>sum+Number(row.value),0),unit:latest[0].unit,quarters:latest};
 }
@@ -23,17 +23,13 @@ export function valueAtClose(price,facts,actions=[]) {
   const shares=rows.filter(row=>row.metric==='Shares Outstanding' && !row.period_start && row.unit==='shares' &&
     row.period_end<=price.traded_on && row.tag==='dei:EntityCommonStockSharesOutstanding')
     .sort((a,b)=>b.period_end.localeCompare(a.period_end))[0];
-  if (!shares || Number(shares.value)<=0 || (Date.parse(price.traded_on)-Date.parse(shares.period_end))/day>365*4.8) {
-    return unavailable('An eligible, recent common-share count is unavailable.');
-  }
-  const splits=actions.filter(action=>action.type==='split' && action.date>shares.period_end && action.date<=price.traded_on);
-  const shareCount=splits.reduce((count,action)=>count*Number(action.value),Number(shares.value));
-  const marketCap=Number(price.close)*shareCount;
-  const revenue=trailing(rows,'Revenue',price.traded_on);
-  const fcf=trailing(rows,'Free Cash Flow',price.traded_on);
-  const eps=trailing(rows,'Diluted EPS',price.traded_on);
-  const operating=trailing(rows,'Operating Income',price.traded_on);
-  const depreciation=trailing(rows,'Depreciation and Amortization',price.traded_on);
+  const eligible=shares && Number(shares.value)>0 && (Date.parse(price.traded_on)-Date.parse(shares.period_end))/day<=365*4.8;
+  const splits=eligible?actions.filter(s=>s.type==='split'&&s.date>shares.period_end&&s.date<=price.traded_on):[];
+  const shareCount=eligible?splits.reduce((n,s)=>n*Number(s.value),Number(shares.value)):null;
+  const marketCap=shareCount>0?Number(price.close)*shareCount:null;
+  const end=rows.filter(r=>r.period_start && days(r)>=65 && days(r)<=125 && r.period_end<=price.traded_on && ['Revenue','Net Income','Diluted EPS','Operating Cash Flow'].includes(r.metric)).map(r=>r.period_end).sort().at(-1);
+  const revenue=trailing(rows,'Revenue',end),fcf=trailing(rows,'Free Cash Flow',end),eps=trailing(rows,'Diluted EPS',end);
+  const operating=trailing(rows,'Operating Income',end),depreciation=trailing(rows,'Depreciation and Amortization',end);
   const epsSplit=eps && actions.some(action=>action.type==='split' && action.date>eps.quarters.at(-1).period_start && action.date<=price.traded_on);
   const dates=rows.filter(row=>row.metric==='Total Assets' && !row.period_start && row.period_end<=price.traded_on)
     .map(row=>row.period_end).sort().reverse();
@@ -45,24 +41,28 @@ export function valueAtClose(price,facts,actions=[]) {
   const preferred=balance('Preferred Equity'),noncontrolling=balance('Noncontrolling Interest');
   const debtInfo=totalDebt(balance('Current Debt (Total)'),short,currentLong,long);
   const components=[...debtInfo.inputs,cash,investments,preferred,noncontrolling];
-  const enterprise=debtInfo.value==null || ![cash,investments,preferred,noncontrolling].every(Boolean) ? null :
+  const enterprise=marketCap==null || debtInfo.value==null || ![cash,investments,preferred,noncontrolling].every(Boolean) ? null :
     marketCap+debtInfo.value+Number(preferred.value)+Number(noncontrolling.value)-Number(cash.value)-Number(investments.value);
   const ebitda=operating?.unit==='USD' && depreciation?.unit==='USD' &&
     operating.quarters.at(-1).period_start===depreciation.quarters.at(-1).period_start ? operating.value+depreciation.value : null;
   const sourceRows=[shares,equity,...components,currentLong,...(revenue?.quarters || []),...(eps?.quarters || []),...(fcf?.quarters || [])];
   const sourceUrls=[...new Set(sourceRows.flatMap(row=>row?.inputs || [row]).map(row=>row?.url).filter(Boolean))];
   return {date:price.traded_on,close:Number(price.close),currency:price.currency,market_cap:marketCap,
-    shares:shareCount,shares_date:shares.period_end,share_source:shares.url,share_accession:shares.accession,
-    ttm_eps:eps && eps.value>0 && !epsSplit ? eps.value : null,
-    pe:eps && eps.value>0 && !epsSplit ? Number(price.close)/eps.value : null,
-    ps:revenue && revenue.unit==='USD' && revenue.value>0 ? marketCap/revenue.value : null,
-    pb:equity && Number(equity.value)>0 ? marketCap/Number(equity.value) : null,
-    pfcf:fcf && fcf.unit==='USD' && fcf.value>0 ? marketCap/fcf.value : null,
-    fcf_yield:fcf && fcf.unit==='USD' ? fcf.value/marketCap*100 : null,
+    shares:shareCount,shares_date:eligible?shares.period_end:null,share_source:shares?.url,share_accession:shares?.accession,
+    reason:eligible?null:'An eligible common-share count is unavailable for this close.',
+    missing_reasons:{pe:!eps?'Four comparable quarters of diluted EPS ending in the latest reporting period are required.':epsSplit?'Split-adjusted EPS basis is unverified.':eps.value<=0?'Trailing earnings are nonpositive.':null,enterprise_value:[...(!marketCap?['market capitalization']:[]),...(debtInfo.value==null?['total debt']:[]),...[[cash,'cash'],[investments,'eligible investments'],[preferred,'preferred equity'],[noncontrolling,'noncontrolling interest']].filter(([x])=>!x).map(([,n])=>n)].join(', '),fcf:!fcf?'Four consecutive quarters of operating cash flow and capex are required.':null},
+    fcf_end:fcf?.quarters[0].period_end||null,
+    ttm_eps:eps?.unit==='USD/shares' && eps.value>0 && !epsSplit ? eps.value : null,
+    pe:eps?.unit==='USD/shares' && eps.value>0 && !epsSplit ? Number(price.close)/eps.value : null,
+    ps:marketCap>0 && revenue && revenue.unit==='USD' && revenue.value>0 ? marketCap/revenue.value : null,
+    pb:marketCap>0 && equity && Number(equity.value)>0 ? marketCap/Number(equity.value) : null,
+    pfcf:marketCap>0 && fcf && fcf.unit==='USD' && fcf.value>0 ? marketCap/fcf.value : null,
+    fcf_yield:marketCap>0 && fcf && fcf.unit==='USD' ? fcf.value/marketCap*100 : null,
     enterprise_value:enterprise,
     ev_revenue:enterprise>0 && revenue?.unit==='USD' && revenue.value>0 ? enterprise/revenue.value : null,
+    ev_fcf:enterprise>0 && fcf?.unit==='USD' && fcf.value>0 ? enterprise/fcf.value : null,
     ev_ebitda:enterprise>0 && ebitda>0 ? enterprise/ebitda : null,
-    earnings_yield:eps && eps.value>0 && !epsSplit ? eps.value/Number(price.close)*100 : null,
+    earnings_yield:eps?.unit==='USD/shares' && eps.value>0 && !epsSplit ? eps.value/Number(price.close)*100 : null,
     balance_date:balanceDate || null,source_urls:sourceUrls,
     revenue_end:revenue?.quarters[0].period_end || null,eps_end:eps?.quarters[0].period_end || null,
     cutoff:previousDate(price.traded_on),
@@ -70,7 +70,7 @@ export function valueAtClose(price,facts,actions=[]) {
 }
 
 export async function valuationHistory(cik,quote,queryFinancials) {
-  const candidates=quote.prices.filter(row=>Number(row.close)>0);
+  const candidates=quote.prices.filter(row=>Number(row.close)>0).sort((a,b)=>a.traded_on.localeCompare(b.traded_on));
   const byMonth=new Map();
   for (const point of candidates) byMonth.set(point.traded_on.slice(0,7),point);
   const sampled=[...byMonth.values()].slice(-60);

@@ -16,7 +16,8 @@ import { assessFilters, validateFilters } from './research/screener.mjs';
 const portfolioMetrics=new Set(['revenue_yoy','gross_margin','operating_margin','net_margin','fcf_margin',
   'ocf_conversion','fcf_conversion','debt_equity','roe','roa','roic']);
 
-const assets = {'/':['index.html','text/html'], '/app.js':['app.js','text/javascript'], '/research-ui.js':['research-ui.js','text/javascript'], '/trend-chart.js':['trend-chart.js','text/javascript'], '/financials.mjs':['financials.mjs','text/javascript'], '/chart-data.mjs':['chart-data.mjs','text/javascript'], '/workspace-navigation.mjs':['workspace-navigation.mjs','text/javascript'], '/style.css':['style.css','text/css']};
+import {assets} from './frontend-assets.mjs';
+const publicRoot=new URL(process.env.NODE_ENV==='production'?'./dist/':'./public/',import.meta.url);
 const send = (response,status,body) => {
   response.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});
   response.end(JSON.stringify(body));
@@ -29,7 +30,7 @@ createServer(async (request,response) => {
     if (assets[url.pathname]) {
       const [file,type] = assets[url.pathname];
       response.writeHead(200,{'Content-Type':type+'; charset=utf-8'});
-      return response.end(await readFile(new URL('./public/'+file,import.meta.url)));
+      return response.end(await readFile(new URL(file,publicRoot)));
     }
     if (url.pathname === '/api/metrics/definitions') return send(response,200,{definitions});
     if (url.pathname === '/api/macro/series') {

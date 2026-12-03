@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { transaction } from './db.mjs';
+import { db, transaction } from './db.mjs';
 
 const run = promisify(execFile);
 const script = fileURLToPath(new URL('./price-history.py', import.meta.url));
@@ -38,7 +38,16 @@ export async function yahooPrices(ticker) {
 }
 
 export async function storeYahooPrices(cik,exchange,ticker) {
-  const result=await yahooPrices(ticker);
+  let result;
+  try { result=await yahooPrices(ticker); }
+  catch (providerError) {
+    const {rows}=await db.query(`SELECT p.traded_on::text AS traded_on,p.close::float8,p.currency,p.adjusted_close::float8,
+      (SELECT max(a.value)::float8 FROM corporate_actions a WHERE (a.cik,a.exchange,a.ticker,a.action_date)=(p.cik,p.exchange,p.ticker,p.traded_on) AND a.action_type='split' AND a.source='Yahoo Finance') AS split_ratio
+      FROM price_daily p WHERE p.cik=$1 AND p.exchange=$2 AND p.ticker=$3 AND p.close>0 ORDER BY p.traded_on DESC LIMIT 1300`,[cik,exchange,ticker]);
+    if (!rows.length) throw providerError;
+    const currency=rows[0].currency;
+    return {symbol:ticker,currency,source:'Stored closing prices',stale:true,fetched_at:null,prices:rows.filter(p=>p.currency===currency).reverse()};
+  }
   const key=JSON.stringify([String(cik),exchange,ticker,result.fetched_at]);
   if (stored.has(key)) return result;
   if (pendingStorage.has(key)) {await pendingStorage.get(key);return result;}

@@ -1,3 +1,5 @@
+import {expandingBand,colorFor,money,shortDate} from './desk-model.mjs';
+import {seriesPlot} from './plots.js';
 const categories=['Growth','Profitability','Earnings quality','Financial health','Capital allocation','Capital efficiency'];
 
 function display(item,format) {
@@ -22,97 +24,6 @@ function sources(parent,item,element,link,format) {
     const row=element('li',`${source.metric}: ${format(source.value,source.unit)} · ${source.period_start ? source.period_start+' to ' : ''}${source.period_end} · ${source.status}`,list);
     if (source.url) { row.append(' · '); link(row,source.form || 'Source',source.url); }
   }
-}
-
-function fundamentalPanel(parent,data,helpers) {
-  const {element,get,format,linePanel,link}=helpers;
-  const section=element('section',null,parent);
-  section.id='fundamentals';
-  section.className='research-section';
-  element('h2','Fundamental analysis',section);
-  const controls=element('div',null,section);
-  controls.className='research-controls';
-  const frequency=element('select',null,element('label','Frequency ',controls));
-  for (const [key,name] of [['quarterly','Quarterly'],['annual','Annual'],['ttm','Trailing twelve months']]) {
-    element('option',name,frequency).value=key;
-  }
-  const category=element('select',null,element('label','Category ',controls));
-  for (const name of categories) element('option',name,category);
-  const cutoff=element('input',null,element('label','Known by (optional) ',controls));
-  cutoff.type='date';
-  const content=element('div',null,section);
-  const alertBox=element('div',null,section);
-  let requestId=0;
-  let observations=[];
-  function render() {
-    content.replaceChildren();
-    const rows=observations.filter(row=>row.category===category.value);
-    const periods=[...new Set(rows.map(row=>row.period_end))].sort().reverse();
-    if (!periods.length) { element('p','Comparable financial periods are not available.',content); return; }
-    const list=rows.filter(row=>row.period_end===periods[0]);
-    const layout=element('div',null,content);
-    layout.className='research-layout';
-    const metrics=element('div',null,layout);
-    metrics.className='metric-list';
-    const chart=element('div',null,layout);
-    const buttons=[];
-    function select(item) {
-      for (const [button,key] of buttons) button.setAttribute('aria-pressed',String(key===item.key));
-      chart.replaceChildren();
-      const history=rows.filter(row=>row.key===item.key).sort((a,b)=>a.period_end.localeCompare(b.period_end));
-      const points=history.map(row=>({date:row.period_end,value:row.value}));
-      linePanel(chart,{title:item.name,definition:`${frequency.options[frequency.selectedIndex].text} · ${item.unit}`,
-        points,color:'#4b90cf',maxGap:frequency.value==='annual'?390:125,
-        formatValue:value=>display({...item,value},format)});
-      const latest=history.at(-1);
-      if (latest) sources(chart,latest,element,link,format);
-    }
-    for (const item of list) {
-      const button=element('button',null,metrics);
-      button.type='button';
-      const label=element('span',item.name,button);
-      label.className='metric-name';
-      element('strong',display(item,format),button);
-      const previous=rows.find(row=>row.key===item.key && row.period_end===periods[1]);
-      const note=item.value==null ? item.missing_reason : previous?.value!=null ? `Previous ${display(previous,format)}` : 'No previous period';
-      element('small',note,button);
-      buttons.push([button,item.key]);
-      button.addEventListener('click',()=>select(item));
-    }
-    select(list.find(row=>row.value!=null) || list[0]);
-    element('small',`Latest fiscal period ending ${periods[0]}. Missing or incompatible inputs are shown as N/A.`,content);
-  }
-  async function load() {
-    const token=++requestId;
-    content.textContent='Loading metrics…';
-    try {
-      const params=new URLSearchParams({frequency:frequency.value,limit:'20'});
-      if (cutoff.value) params.set('as_of_date',cutoff.value);
-      const response=await get(`/api/companies/${data.company.cik}/metrics?${params}`);
-      if (token!==requestId || !section.isConnected) return;
-      observations=response.metrics;
-      render();
-      alertBox.replaceChildren();
-      const alertParams=cutoff.value ? '?'+new URLSearchParams({as_of_date:cutoff.value}) : '';
-      get(`/api/companies/${data.company.cik}/anomalies${alertParams}`).then(response=>{
-        if (token!==requestId || !section.isConnected || !response.anomalies.length) return;
-        const details=element('details',null,alertBox);
-        details.className='research-alerts';
-        element('summary',`Changes to review (${response.anomalies.length})`,details);
-        for (const alert of response.anomalies) {
-          const item=element('div',null,details);
-          element('strong',alert.title,item);
-          element('p',`${alert.explanation}${alert.change!=null ? ' Change: '+alert.change.toFixed(2)+' '+alert.unit+'.' : ''} ${alert.suggestion}`,item);
-          const found=alert.sources.find(source=>source.url);
-          if (found) link(item,'View source',found.url);
-        }
-      }).catch(()=>{});
-    } catch (error) { if (token===requestId && section.isConnected) content.textContent=error.message; }
-  }
-  frequency.addEventListener('change',load);
-  cutoff.addEventListener('change',load);
-  category.addEventListener('change',render);
-  load();
 }
 
 function businessPanel(parent,data,{element,get,format,link}) {
@@ -234,7 +145,7 @@ function dcfPanel(parent,{element,get,format}) {
       for (const row of response.sensitivity) {
         const tr=element('tr',null,body);
         element('th',(row.discount*100).toFixed(1)+'%',tr);
-        for (const value of row.values) element('td',value==null?'N/A':format(value,'USD/shares'),tr);
+        for(const [col,value] of row.values.entries()){const td=element('td',value==null?'Outside model domain':format(value,'USD/shares'),tr);td.className='heat-cell';if(value!=null){const vals=response.sensitivity.flatMap(r=>r.values).filter(v=>v!=null);const min=Math.min(...vals),max=Math.max(...vals);td.style.background='color-mix(in srgb,var(--series-revenue) '+(8+(max===min?.5:(value-min)/(max-min))*30)+'%,var(--surface))';}if(col===1&&row===scenarios){td.className+=' heat-base';td.setAttribute('aria-label','Base case '+td.textContent);}}
       }
       element('small','Sensitivity values are per share. Cash flow, growth and discount assumptions are yours.',result);
     } catch (error) {result.textContent=error.message;}
@@ -660,7 +571,7 @@ function macroPanel(parent,company,{element,get,linePanel}) {
       const latestDate=data.observations.at(-1)?.observation_date;
       const cutoff=latestDate ? Date.parse(latestDate)-2*365*86400000 : 0;
       const points=data.observations.filter(row=>Date.parse(row.observation_date)>=cutoff)
-        .map(row=>({date:row.observation_date,value:Number(row.value)}));
+        .map(row=>({date:row.observation_date,value:row.value==null?null:Number(row.value)}));
       linePanel(output,{title:data.name,definition:`FRED · ${data.frequency} · ${data.unit}${data.stale?' · cached':''}`,
         points,color:'#4b90cf',maxGap:data.frequency==='quarterly'?110:data.frequency==='monthly'?45:data.frequency==='weekly'?15:7,
         formatValue:value=>new Intl.NumberFormat('en-US',{maximumFractionDigits:2,notation:data.unit==='millions USD'?'compact':'standard'}).format(value)+(data.unit==='%'?'%':data.unit==='pp'?' pp':'')});
@@ -720,7 +631,10 @@ export function renderMarketValuation(parent,data,helpers,marketCard) {
     } else if (marketCard?.querySelectorAll('small')[1]) {
       marketCard.querySelectorAll('small')[1].textContent=latest.reason || 'Price or shares unavailable';
     }
-    const wrap=element('div',null,output);wrap.className='table-wrap';
+    const split=element('div',null,output);split.className='valuation-split';
+    const histSide=element('div',null,split), compSide=element('div',null,split);
+    element('h3','Current valuation inputs',compSide);element('small','Estimated at the '+shortDate(latest.date)+' close',compSide);
+    const wrap=element('div',null,compSide);wrap.className='table-wrap';
     const table=element('table',null,wrap);
     const heading=element('tr',null,element('thead',null,table));
     for (const label of ['Metric','Estimate','Basis']) element('th',label,heading);
@@ -728,13 +642,14 @@ export function renderMarketValuation(parent,data,helpers,marketCard) {
     for (const [label,value,basis] of [
       ['Closing price',format(latest.close,'USD/shares'),latest.date],
       ['Market cap',format(latest.market_cap,'USD'),latest.shares_date ? `Shares observed ${latest.shares_date}` : (latest.reason || 'Shares unavailable')],
-      ['P/E (TTM)',latest.pe==null?'N/A':latest.pe.toFixed(2)+'×',latest.eps_end ? `EPS through ${latest.eps_end}` : 'Four comparable quarters unavailable'],
+      ['P/E (TTM)',latest.pe==null?'N/A':latest.pe.toFixed(2)+'×',latest.pe==null ? (latest.missing_reasons?.pe||latest.reason||'Positive comparable trailing EPS required') : `EPS through ${latest.eps_end}`],
       ['P/S (TTM)',latest.ps==null?'N/A':latest.ps.toFixed(2)+'×',latest.revenue_end ? `Revenue through ${latest.revenue_end}` : 'Four comparable quarters unavailable'],
       ['P/B',latest.pb==null?'N/A':latest.pb.toFixed(2)+'×',latest.balance_date || 'Balance sheet unavailable'],
-      ['P/FCF (TTM)',latest.pfcf==null?'N/A':latest.pfcf.toFixed(2)+'×',latest.date],
+      ['P/FCF (TTM)',latest.pfcf==null?'N/A':latest.pfcf.toFixed(2)+'×',latest.pfcf==null?(latest.missing_reasons?.fcf||latest.reason||'Positive trailing FCF required'):(latest.fcf_end||latest.date)],
       ['Earnings yield (TTM)',latest.earnings_yield==null?'N/A':latest.earnings_yield.toFixed(2)+'%',latest.date],
-      ['FCF yield (TTM)',latest.fcf_yield==null?'N/A':latest.fcf_yield.toFixed(2)+'%',latest.date],
-      ['Enterprise value',format(latest.enterprise_value,'USD'),latest.enterprise_value==null ? 'Required debt, equity and cash components unavailable' : latest.balance_date],
+      ['FCF yield (TTM)',latest.fcf_yield==null?'N/A':latest.fcf_yield.toFixed(2)+'%',latest.fcf_yield==null?(latest.missing_reasons?.fcf||latest.reason||'Market cap and trailing FCF required'):(latest.fcf_end||latest.date)],
+      ['Enterprise value',format(latest.enterprise_value,'USD'),latest.enterprise_value==null ? ('Missing '+(latest.missing_reasons?.enterprise_value||'debt, equity or cash components')) : latest.balance_date],
+      ['EV / FCF (TTM)',money(latest.ev_fcf,'x'),latest.ev_fcf==null?(latest.missing_reasons?.enterprise_value||latest.missing_reasons?.fcf||'Positive enterprise value and FCF required'):(latest.fcf_end||latest.date)],
       ['EV / Revenue (TTM)',latest.ev_revenue==null?'N/A':latest.ev_revenue.toFixed(2)+'×',latest.revenue_end || 'Comparable revenue unavailable'],
       ['EV / estimated EBITDA (TTM)',latest.ev_ebitda==null?'N/A':latest.ev_ebitda.toFixed(2)+'×','Operating income + cash flow depreciation']
     ]) {
@@ -751,26 +666,27 @@ export function renderMarketValuation(parent,data,helpers,marketCard) {
         link.href=url;link.target='_blank';link.rel='noopener noreferrer';
       }
     }
-    const multiple=element('select',null,element('label','Historical multiple ',output));
-    for (const [value,name] of [['pe','P/E'],['ps','P/S'],['pb','P/B'],['pfcf','P/FCF'],['ev_revenue','EV / Revenue'],['ev_ebitda','EV / EBITDA']]) element('option',name,multiple).value=value;
-    const historyRange=element('select',null,element('label',' Range ',output));
+    const multiple=element('select',null,element('label','Historical multiple ',histSide));
+    for (const [value,name] of [['pe','P/E'],['ps','P/S'],['pb','P/B'],['pfcf','P/FCF'],['ev_revenue','EV / Revenue'],['ev_ebitda','EV / EBITDA'],['ev_fcf','EV / FCF']]) element('option',name,multiple).value=value;
+    const historyRange=element('select',null,element('label',' Range ',histSide));
     for (const [value,name] of [['12','1 year'],['36','3 years'],['60','5 years']]) element('option',name,historyRange).value=value;
     historyRange.value='12';
-    const historyArea=element('div',null,output);
+    const historyArea=element('div',null,histSide);
     function showHistory() {
       historyArea.replaceChildren();
       const key=multiple.value,label=multiple.options[multiple.selectedIndex].text;
       const window=history.points.slice(-Number(historyRange.value));
       const points=window.map(point=>({date:point.date,value:point[key]}));
-      linePanel(historyArea,{title:`Historical ${label}`,definition:'Monthly closes · Financial data available before each closing date',
-        points,color:'#4b90cf',maxGap:45,formatValue:value=>value.toFixed(1)+'×',
+      linePanel(historyArea,{title:`Historical ${label}`,definition:'Monthly observations · Financial data public before each price date',
+        points,band:expandingBand(history.points.map(p=>({date:p.date,value:p[key]}))),color:colorFor('Net Income'),maxGap:45,formatValue:value=>value.toFixed(1)+'×',
         missing:'This multiple needs compatible financial inputs and prices.'});
+      element('small','Shading shows the 25th–75th percentiles using up to 60 eligible monthly observations through each date. At least six positive observations are required. The last month may be incomplete.',historyArea);
       const values=window.filter(point=>point[key]!=null && point[key]>0).map(point=>point[key]).sort((a,b)=>a-b);
       if (values.length>=2 && latest[key]!=null && latest[key]>0) {
         const middle=Math.floor(values.length/2);
         const median=values.length%2 ? values[middle] : (values[middle-1]+values[middle])/2;
         const percentile=values.filter(value=>value<=latest[key]).length/values.length*100;
-        element('p',`Median: ${median.toFixed(1)}× · Latest percentile: ${percentile.toFixed(0)}th of ${values.length} available monthly observations`,historyArea);
+        element('p',`Median: ${median.toFixed(1)}× · Latest rank: ${percentile.toFixed(0)}% of ${values.length} observed months at or below this value`,historyArea);
       }
     }
     multiple.addEventListener('change',showHistory);historyRange.addEventListener('change',showHistory);showHistory();
@@ -789,8 +705,8 @@ export function renderMarketValuation(parent,data,helpers,marketCard) {
     element('small','Log changes add to the log price return. Dividends are excluded. This is a mathematical decomposition.',attribution);
   }).catch(()=>{
     if (!parent.isConnected) return;
-    output.textContent='Valuation history is unavailable.';
-    if (marketCard?.querySelectorAll('small')[1]) marketCard.querySelectorAll('small')[1].textContent='Price or shares unavailable';
+    output.textContent='The valuation request failed. Stored financial statements remain available. ';const retry=element('button','Retry valuation',output);retry.onclick=()=>{output.remove();renderMarketValuation(parent,data,helpers,marketCard);};
+    if (marketCard?.querySelectorAll('small')[1]) marketCard.querySelectorAll('small')[1].textContent='Valuation feed unavailable';
   });
 }
 
@@ -809,9 +725,11 @@ function benchmarkPanel(parent,data,{element,get,linePanel}) {
       const result=await get(`/api/companies/${data.company.cik}/benchmark?symbol=${select.value}`);
       if (token!==requestId || !section.isConnected) return;
       output.replaceChildren();
-      const points=result.points.map(row=>({date:row.date,value:row.stock_return-row.benchmark_return}));
-      linePanel(output,{title:`${result.ticker || 'Stock'} relative to ${result.benchmark || select.value}`,
-        definition:'Difference in cumulative returns · percentage points',points,color:'#4b90cf',maxGap:7,
+      const series=[{key:'price',name:result.ticker||'Company',points:result.points.map(r=>({date:r.date,value:r.stock_return}))},{key:'benchmark',name:result.benchmark||select.value,dash:'5 3',points:result.points.map(r=>({date:r.date,value:r.benchmark_return}))}];
+      const synced=new EventTarget();seriesPlot(output,{title:'Cumulative returns',definition:'Matched adjusted closes · % from the same starting date',series,formatValue:v=>money(v,'%'),zero:true,maxGap:7,sync:synced});
+      const points=result.points.map(row=>({date:row.date,value:row.stock_return==null||row.benchmark_return==null?null:row.stock_return-row.benchmark_return}));
+      seriesPlot(output,{title:`${result.ticker || 'Stock'} relative to ${result.benchmark || select.value}`,
+        definition:'Difference in cumulative returns · percentage points',series:[{key:'Net Income',name:'Spread',points}],sync:synced,zero:true,maxGap:7,
         formatValue:value=>value.toFixed(1)+' pp',missing:result.note});
       element('small',result.note,output);
     } catch (error) {if(token===requestId) output.textContent=error.message;}
@@ -822,7 +740,7 @@ function benchmarkPanel(parent,data,{element,get,linePanel}) {
 
 export function renderResearch(parent,data,helpers) {
   const destination=key=>helpers.destinations?.[key] || parent;
-  fundamentalPanel(destination('fundamentals'),data,helpers);
+  // The shared analytical lenses own the fundamentals workspace.
   businessPanel(destination('companyResearch'),data,helpers);
   expectationsPanel(destination('companyResearch'),data,helpers);
   insiderPanel(destination('companyResearch'),data,helpers);
@@ -833,4 +751,6 @@ export function renderResearch(parent,data,helpers) {
   screenerPanel(destination('comparisons'),helpers);
   portfolioPanel(destination('portfolio'),data,helpers);
   backtestPanel(destination('portfolio'),data,helpers);
+  const descriptions={business:'Segment and dimensional facts from issuer disclosures.',expectations:'Source-linked management guidance and earnings text.',insiders:'Reported insider ownership transactions.',peers:'Compare growth, returns and margins across issuers.',screener:'Filter the local company universe by fundamentals.',portfolio:'Evaluate a weighted group of holdings.',backtest:'Inspect historical returns of a fixed universe.',dcf:'Model cash flows and test growth and discount assumptions.',macro:'Inspect FRED history and rolling correlations.',benchmark:'Compare the stock with SPY or QQQ on matched dates.'};
+  for(const [id,copy] of Object.entries(descriptions)){const el=parent.querySelector('#'+id);const summary=el?.querySelector('summary');if(summary){const n=element('span',copy,summary);n.className='tool-desc';}}
 }

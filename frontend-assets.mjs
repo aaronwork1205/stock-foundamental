@@ -1,0 +1,1 @@
+export const assets=Object.fromEntries([['/',['index.html','text/html']],...['app.js','research-ui.js','trend-chart.js','financials.mjs','chart-data.mjs','workspace-navigation.mjs','desk-model.mjs','analysis-lens.js','plots.js','statements.js'].map(file=>['/'+file,[file,'text/javascript']]),['/style.css',['style.css','text/css']]]);

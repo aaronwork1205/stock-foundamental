@@ -1,1 +1,15 @@
-{"name":"stock-fundamentals","private":true,"type":"module","scripts":{"start":"node server.mjs","worker":"node worker.mjs"},"dependencies":{"pg":"^8.13.0","fast-xml-parser":"^5.0.0"}}
+{
+  "name": "stock-fundamentals",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "worker": "node worker.mjs",
+    "build": "node scripts/build-frontend.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "pg": "^8.13.0",
+    "fast-xml-parser": "^5.0.0"
+  }
+}

@@ -6,6 +6,7 @@ const difference=(a,b)=>(Date.parse(a)-Date.parse(b))/86400000;
 export function chartData(rows,{frequency='quarterly',mode='value',range=8,metrics=[]}={}) {
   if (!['quarterly','annual','ttm'].includes(frequency)) throw new RangeError('Unsupported frequency');
   if (!['value','change','qoq','yoy','qoq_acceleration','yoy_acceleration','indexed'].includes(mode)) throw new RangeError('Unsupported chart mode');
+  rows=rows.filter(row=>row.value!=null && String(row.value).trim()!=='' && Number.isFinite(Number(row.value)));
   const periods=[...new Set(rows.filter(row=>frequency==='annual' ? duration(row)>=350 && duration(row)<=380 : duration(row)>=65 && duration(row)<=125)
     .map(row=>row.period_end))].sort();
   const starts=new Map();

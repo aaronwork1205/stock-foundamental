@@ -1,397 +1,91 @@
-import { groups, days, prepare } from './financials.mjs';
-import { renderResearch, renderMarketValuation } from './research-ui.js';
-import { renderTrendChart } from './trend-chart.js';
-import { activateWorkspace } from './workspace-navigation.mjs';
-const status = document.querySelector('#status');
-const results = document.querySelector('#results');
-const panel = document.querySelector('#company');
-const query = document.querySelector('#query');
-let operation = 0;
-let disposeWorkspace = () => {};
-
-function element(tag,text,parent) {
-  const node = document.createElement(tag);
-  if (text != null) node.textContent = text;
-  parent?.append(node);
-  return node;
+import {prepare} from './financials.mjs';
+import {chartData} from './chart-data.mjs';
+import {renderResearch,renderMarketValuation} from './research-ui.js';
+import {renderTrendChart} from './trend-chart.js';
+import {activateWorkspace} from './workspace-navigation.mjs';
+import {statementWorkspace} from './statements.js';
+import {analysisLens} from './analysis-lens.js';
+import {seriesPlot} from './plots.js';
+import {money as format,numeric,shortDate,colorFor,frequencies,lenses,missingStatus,sections} from './desk-model.mjs';
+const status=document.querySelector('#status'),results=document.querySelector('#results'),panel=document.querySelector('#company'),query=document.querySelector('#query');
+function element(tag,value,parent){const n=document.createElement(tag);if(value!=null)n.textContent=value;parent?.append(n);return n;}
+function link(p,label,url){if(!url)return;const a=element('a',label,p);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
+function table(parent,headers){const w=element('div',null,parent);w.className='table-wrap';const t=element('table',null,w),h=element('tr',null,element('thead',null,t));for(const s of headers)element('th',s,h).scope='col';return element('tbody',null,t);}
+const queued=new Map(),cache=new Map();
+async function get(path){const cached=cache.get(path);if(cached&&Date.now()-cached.at<90000)return cached.data;if(queued.has(path))return queued.get(path);
+ const promise=(async()=>{const r=await fetch(path);if(!r.ok){let detail;try{detail=(await r.json()).error;}catch{}throw new Error(detail||'The data request failed.');}const data=await r.json();if(cache.size>60)cache.delete(cache.keys().next().value);cache.set(path,{at:Date.now(),data});return data;})().finally(()=>queued.delete(path));queued.set(path,promise);return promise;}
+const defaults={basis:'quarterly',lens:'growth',comparison:'value',statement:'Income Statement',columns:'8',range:'8',marketRange:'1Y',chartMode:'value',chartType:'bar',chartMetrics:'',known:''},state={...defaults};let current=null,operation=0,renderRoute=()=>{},basisAction=()=>{},refreshVisible=()=>{};
+function restore(){const p=new URLSearchParams(location.search||'');const options={basis:Object.keys(frequencies),lens:Object.keys(lenses),comparison:['value','yoy','qoq','common'],statement:Object.keys(sections),columns:['4','8','12'],range:['4','8','12','16','20','all'],marketRange:['1M','3M','6M','1Y'],chartMode:['value','change','qoq','yoy','qoq_acceleration','yoy_acceleration','indexed'],chartType:['bar','line']};for(const [k,allowed] of Object.entries(options))state[k]=allowed.includes(p.get(k))?p.get(k):defaults[k];state.chartMetrics=(p.get('chartMetrics')||'').slice(0,160);state.known=/^\d{4}-\d{2}-\d{2}$/.test(p.get('known')||'')?p.get('known'):'';return p.get('cik');}
+function url(usePush=false,anchor){if(!globalThis.history||!globalThis.location?.href)return;const u=new URL(location.href);if(current)u.searchParams.set('cik',current);for(const [k,v] of Object.entries(state)){if(v&&v!==defaults[k])u.searchParams.set(k,v);else u.searchParams.delete(k);}if(anchor)u.hash=anchor;history[usePush?'pushState':'replaceState']({},'',u);}
+const set=(k,v)=>{state[k]=v;url();};
+function linePanel(parent,{title,definition,points,formatValue,color,maxGap,missing,band,zero=false,compact=false}){return seriesPlot(parent,{title,definition,series:[{name:title,points,color}],formatValue,maxGap,missing,band,zero,compact});}
+const platforms=[
+ ['overview','Overview','Research brief','Company overview','Financial performance, market context and the latest filing period.','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
+ ['fundamentals','Fundamentals','Company analysis','Fundamental analysis','Compare growth, margins, cash generation and balance-sheet strength.','M3 18l5-6 4 3 8-10 M15 5h5v5'],
+ ['statements','Statements','Company analysis','Financial statements','Compare fiscal periods and inspect the inputs to any reported or calculated value.','M3 4h18v16H3z M3 9h18 M3 14h18 M10 9v11'],
+ ['valuation','Valuation','Company analysis','Valuation','Relate market prices to financial information available at each observation.','M3 18V6 M3 18h18 M6 14l4-4 4 2 5-7'],
+ ['market','Market','Market intelligence','Market context','Track prices, compare a benchmark and investigate economic conditions.','M2 12h5l3-8 4 16 3-8h5'],
+ ['research','Research','Research tools','Research workbench','Inspect disclosures, compare companies and test portfolio assumptions.','M3 5h7l2 3h9v12H3z'],
+ ['filings','Filings','Primary sources','SEC filings & sources','Find an original disclosure by form, filing date or accession.','M5 3h9l5 5v13H5z M14 3v6h5 M8 13h8 M8 17h6']
+];
+function icon(path,p){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('class','nav-icon');const v=document.createElementNS('http://www.w3.org/2000/svg','path');v.setAttribute('d',path);s.append(v);p.append(s);}
+function heading(p,eyebrow,title,desc){const h=element('div',null,p);h.className='sheet-heading';element('small',eyebrow,h);element('h2',title,h);if(desc)element('p',desc,h);return h;}
+function labels(p,items){const dl=element('dl',null,p);dl.className='ledger';for(const [k,v] of items){const d=element('div',null,dl);element('dt',k,d);element('dd',v,d);}return dl;}
+function quotePanel(parent,data,{compact=false}={}){
+ const wrap=element('section',null,parent);wrap.className='sheet quote-panel';const top=heading(wrap,'MARKET DATA',compact?'Price history':'Closing price');const choices=element('div',null,top);choices.className='range-tabs';
+ const select=element('select',null,top);select.setAttribute('aria-label','Trading symbol');for(const [i,s] of data.securities.entries())element('option',s.ticker+' · '+s.exchange,select).value=i;select.hidden=data.securities.length<=1;
+ const chart=element('div',null,wrap),note=element('small','',wrap);note.className='price-note';let points=[],currency='USD',symbol='',token=0,source='',refreshError='';const buttons=new Map();
+ function draw(){chart.replaceChildren();buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===state.marketRange)));const end=points.at(-1)?.date,days=({'1M':31,'3M':92,'6M':183,'1Y':366})[state.marketRange]||366;const series=points.filter(p=>Date.parse(p.date)>=Date.parse(end)-days*864e5);
+ if(!series.length){element('p',source||'No closing prices have been stored for this security.',chart).className='empty-note';}
+ else{const fmt=v=>new Intl.NumberFormat('en-US',{style:'currency',currency,maximumFractionDigits:2}).format(v);
+ seriesPlot(chart,{title:symbol+' closing price',definition:currency+' per share · '+state.marketRange+' · trading dates',series:[{name:'Close',key:'price',points:series}],formatValue:fmt,maxGap:7,compact});}
+ note.textContent=refreshError||source;if(refreshError){note.append(' ');const b=element('button','Retry prices',note);b.onclick=loadPrices;}}
+ for(const range of ['1M','3M','6M','1Y']){const b=element('button',range,choices);b.type='button';buttons.set(range,b);b.onclick=()=>{set('marketRange',range);draw();wrap.dispatchEvent?.(new CustomEvent('price-range',{bubbles:true}));};}
+ function ingest(arr,ccy){currency=ccy||'USD';points=arr.filter(p=>numeric(p.close)>0&&(!p.currency||p.currency===currency)).map(p=>({date:p.traded_on,value:Number(p.close)})).sort((a,b)=>a.date.localeCompare(b.date));}
+ async function loadPrices(){const s=data.securities[Number(select.value)||0];if(!s){source='No active security is mapped to this issuer.';draw();return;}symbol=s.ticker;const id=++token;refreshError='';const stored=(data.priceHistory||[]).filter(p=>p.ticker===s.ticker&&p.exchange===s.exchange);ingest(stored,stored.at(-1)?.currency);source=points.length?'Stored closes · Checking provider…':'Loading daily closes…';draw();
+ try{const r=await get('/api/companies/'+data.company.cik+'/prices?'+new URLSearchParams(s));if(id!==token||!wrap.isConnected)return;ingest(r.prices,r.currency);source=(r.source==='Stored closing prices'?'Stored closes · Provider unavailable':r.stale?'Cached Yahoo Finance history':'Yahoo Finance closes')+(points.length?' · Through '+shortDate(points.at(-1).date):' · No observations');draw();}
+ catch(err){if(id!==token||!wrap.isConnected)return;refreshError=points.length?'Provider unavailable. Showing stored closes through '+shortDate(points.at(-1).date)+'.':err.message;source='No stored quotes for this listing.';draw();}}
+ select.onchange=loadPrices;loadPrices();return draw;
 }
-function link(parent,text,url) {
-  const node = element('a',text,parent);
-  node.href = url;
-  node.target = '_blank';
-  node.rel = 'noopener noreferrer';
-}
-async function get(path) {
-  const response = await fetch(path);
-  const payload = await response.json();
-  if (!response.ok) throw new Error(payload.error);
-  return payload;
-}
-function format(value,unit='USD') {
-  const number = Number(value);
-  if (value == null || !Number.isFinite(number)) return '—';
-  const currency = unit.startsWith('USD');
-  return new Intl.NumberFormat('en-US',{
-    ...(currency ? {style:'currency',currency:'USD'} : {}),
-    notation:unit==='USD/shares' ? 'standard' : 'compact',
-    maximumFractionDigits:2
-  }).format(number);
-}
-function table(parent,headers) {
-  const wrap = element('div',null,parent);
-  wrap.className='table-wrap';
-  const grid = element('table',null,wrap);
-  const heading = element('tr',null,element('thead',null,grid));
-  for (const label of headers) element('th',label,heading).scope='col';
-  return element('tbody',null,grid);
-}
-function linePanel(parent,{title,definition,points,formatValue,color,maxGap,missing}) {
-  const figure=element('figure',null,parent);
-  figure.className='line-panel';
-  const caption=element('figcaption',null,figure);
-  element('h3',title,caption);
-  element('small',definition,caption);
-  const observed=points.filter(point=>point.value!=null && Number.isFinite(point.value));
-  if (observed.length<2) {
-    element('p',missing || 'At least two comparable observations are needed.',figure);
-    return;
-  }
-
-  const latest=observed.at(-1);
-  const readout=element('div',null,figure);
-  readout.className='line-readout';
-  function show(point) {
-    readout.replaceChildren();
-    element('strong',formatValue(point.value),readout);
-    element('small',point.date,readout);
-  }
-  show(latest);
-
-  const svg=(name,attrs,parent)=>{
-    const node=document.createElementNS('http://www.w3.org/2000/svg',name);
-    for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
-    parent.append(node);
-    return node;
-  };
-  const chart=svg('svg',{viewBox:'0 0 380 155',class:'line-chart',role:'group','aria-label':title+' over time'},figure);
-  const values=observed.map(point=>point.value);
-  const minimum=Math.min(...values);
-  const maximum=Math.max(...values);
-  const padding=(maximum-minimum)*.1 || Math.max(Math.abs(maximum)*.1,.1);
-  const low=minimum-padding;
-  const high=maximum+padding;
-  const start=Date.parse(points[0].date);
-  const end=Date.parse(points.at(-1).date);
-  const x=point=>60+306*(Date.parse(point.date)-start)/(end-start || 1);
-  const y=value=>12+110*(high-value)/(high-low);
-  const ticks=[low,(low+high)/2,high];
-  if (minimum<0 && maximum>0) ticks[1]=0;
-  for (const tick of ticks) {
-    const axisY=y(tick);
-    svg('line',{x1:60,x2:366,y1:axisY,y2:axisY,class:tick===0?'line-reference':'line-grid'},chart);
-    svg('text',{x:53,y:axisY+4,'text-anchor':'end'},chart).textContent=formatValue(tick);
-  }
-  for (const [date,position,anchor] of [[points[0].date,60,'start'],[points.at(-1).date,366,'end']]) {
-    svg('text',{x:position,y:148,'text-anchor':anchor},chart).textContent=date;
-  }
-  let previous=null;
-  for (const point of points) {
-    if (point.value==null || !Number.isFinite(point.value)) {
-      previous=null;
-      continue;
-    }
-    if (previous && (Date.parse(point.date)-Date.parse(previous.date))/86400000<=maxGap) {
-      svg('line',{x1:x(previous),x2:x(point),y1:y(previous.value),y2:y(point.value),stroke:color,class:'line-segment'},chart);
-    }
-    previous=point;
-  }
-  const sparse=observed.length<=16;
-  for (const point of observed) {
-    const mark=svg('circle',{cx:x(point),cy:y(point.value),r:sparse?5:3,fill:color,
-      class:sparse || point===latest?'line-mark':'line-mark dense'},chart);
-    svg('title',{},mark).textContent=point.date+' · '+formatValue(point.value);
-    if (sparse || point===latest) mark.setAttribute('tabindex','0');
-    mark.addEventListener('pointerenter',()=>show(point));
-    mark.addEventListener('pointerleave',()=>{if(document.activeElement!==mark) show(latest);});
-    mark.addEventListener('focus',()=>show(point));
-    mark.addEventListener('blur',()=>show(latest));
-  }
-}
-
-function marketContext(parent,data,{compact=false}={}) {
-  const section=element('section',null,parent);
-  if (!compact) section.id='market';
-  section.className=compact?'market-context overview-price':'market-context';
-  element('h2',compact?'Stock price':'Price and market context',section);
-  const label=element('label','Trading symbol ',section);
-  const selector=element('select',null,label);
-  const securities=data.securities ?? [];
-  label.hidden=securities.length<=1;
-  securities.forEach((row,index)=>{
-    element('option',row.ticker+' · '+row.exchange,selector).value=index;
-  });
-  const plot=element('div',null,section);
-  let requestId=0;
-  function drawPrice(ticker,currency,prices,definition) {
-    plot.replaceChildren();
-    const last=prices.at(-1)?.traded_on;
-    const cutoff=last ? Date.parse(last)-365*86400000 : 0;
-    const points=prices.filter(row=>Date.parse(row.traded_on)>=cutoff).map(row=>({date:row.traded_on,value:Number(row.close)}));
-    linePanel(plot,{title:ticker+' closing price',definition,points,color:'#8bb6ff',maxGap:7,
-      formatValue:value=>new Intl.NumberFormat('en-US',{style:'currency',currency,maximumFractionDigits:2}).format(value),
-      missing:'At least two daily closing prices are needed.'});
-  }
-  async function renderPrice() {
-    const id=++requestId;
-    const security=securities[Number(selector.value)];
-    plot.replaceChildren();
-    if (!security) {
-      element('p','No active trading symbol is available.',plot);
-      return;
-    }
-    const {ticker,exchange}=security;
-    element('p','Loading daily prices…',plot).setAttribute('role','status');
-    try {
-      const params=new URLSearchParams({ticker,exchange});
-      const result=await get('/api/companies/'+data.company.cik+'/prices?'+params);
-      if (id!==requestId || !plot.isConnected) return;
-      drawPrice(ticker,result.currency,result.prices,result.currency+' per share · Yahoo Finance · 1 year'+
-        (result.stale?' · Cached prices':''));
-    } catch {
-      if (id!==requestId || !plot.isConnected) return;
-      const stored=(data.priceHistory ?? []).filter(row=>row.exchange===exchange && row.ticker===ticker);
-      const currency=stored.at(-1)?.currency;
-      if (currency) drawPrice(ticker,currency,stored.filter(row=>row.currency===currency),
-        currency+' per share · Stored prices · Yahoo Finance unavailable');
-      else {
-        plot.replaceChildren();
-        element('p','Yahoo Finance prices are unavailable right now.',plot);
-      }
-      const retry=element('button','Retry Yahoo Finance',plot);
-      retry.type='button';
-      retry.addEventListener('click',renderPrice);
-    }
-  }
-  selector.addEventListener('change',renderPrice);
-  renderPrice();
-  if (!compact) {
-    element('p','Reported results show what happened. To examine a price move, also look at changes in expectations, interest rates, and the risk premium.',section);
-    element('small','See Macro context and Benchmark comparison for additional market data.',section);
-  }
-}
-
-function overviewSnapshot(parent,data) {
-  const section=element('section',null,parent);section.className='overview-snapshot';
-  const head=element('div',null,section);head.className='section-heading';
-  const title=element('div',null,head);
-  element('h2','Growth & profitability',title);
-  element('small','Latest available quarter',title);
-  const more=element('a','Explore metrics →',head);more.href='#fundamentals';
-  const grid=element('div',null,section);grid.className='snapshot-grid';
-  const specs=[['revenue_yoy','Revenue growth · YoY'],['net_income_yoy','Net income growth · YoY'],
-    ['gross_margin','Gross margin'],['operating_margin','Operating margin'],['fcf_margin','Free cash flow margin'],['roic','ROIC · TTM']];
-  const entries=new Map();
-  for (const [key,label] of specs) {
-    const item=element('div',null,grid);item.className='snapshot-item';
-    element('span',label,item);
-    const value=element('strong','—',item);
-    const date=element('small','Loading…',item);
-    entries.set(key,{item,value,date});
-  }
-  get(`/api/companies/${data.company.cik}/metrics?frequency=quarterly&limit=1`).then(response=>{
-    if (!section.isConnected) return;
-    for (const [key,entry] of entries) {
-      const metric=response.metrics.find(row=>row.key===key);
-      if (metric?.value==null) {
-        entry.value.textContent='N/A';entry.date.textContent='Data unavailable';
-        if (metric?.missing_reason) entry.item.title=metric.missing_reason;
-        continue;
-      }
-      entry.value.textContent=new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(metric.value)+(metric.unit==='%'?'%':metric.unit==='x'?'×':'');
-      entry.date.textContent=metric.period_end ? `Period ended ${metric.period_end}` : '';
-      if (metric.formula) entry.item.title=metric.formula;
-      const urls=[...new Set((metric.sources || []).map(source=>source.url).filter(Boolean))];
-      urls.forEach((url,index)=>{entry.date.append(' · ');link(entry.date,urls.length===1?'SEC':`SEC ${index+1}`,url);});
-    }
-  }).catch(()=>{if(section.isConnected) for (const entry of entries.values()) {entry.value.textContent='N/A';entry.date.textContent='Data unavailable';}});
-}
-
-function recentFinancials(parent,rows) {
-  const section=element('section',null,parent);section.className='recent-financials';
-  const head=element('div',null,section);head.className='section-heading';
-  const title=element('div',null,head);
-  element('h2','Recent financials',title);
-  element('small','Quarterly · fiscal period end',title);
-  const more=element('a','View statements →',head);more.href='#statements';
-  const isQuarter=row=>row.period_start && days(row)>=65 && days(row)<=125;
-  const periods=[...new Set(rows.filter(isQuarter).map(row=>row.period_end))].sort().reverse().slice(0,4);
-  if (!periods.length) {element('p','Quarterly financial data is not available yet.',section);return;}
-  const metrics=['Revenue','Net Income','Diluted EPS','Free Cash Flow'];
-  const body=table(section,['Period end',...metrics]);
-  for (const period of periods) {
-    const tr=element('tr',null,body);element('th',period,tr).scope='row';
-    for (const metric of metrics) {
-      const row=rows.find(item=>item.metric===metric && item.period_end===period && isQuarter(item));
-      const cell=element('td',null,tr);
-      if (!row) {cell.textContent='—';continue;}
-      const expand=item=>item.inputs?.length ? item.inputs.flatMap(expand) : [item];
-      const urls=[...new Set(expand(row).map(item=>item.url).filter(Boolean))];
-      if (urls.length) link(cell,format(row.value,row.unit),urls[0]);
-      else cell.textContent=format(row.value,row.unit);
-      if (row.inputs?.length) {const indicator=element('span',' · Derived',cell);indicator.className='data-note';}
-      else if (row.data_status==='Preliminary') {const indicator=element('span',' · Release',cell);indicator.className='data-note';}
-      urls.slice(1).forEach((url,index)=>link(cell,` [${index+2}]`,url));
-    }
-  }
-}
-
-function present(data) {
-  disposeWorkspace();
-  panel.replaceChildren();
-  const heading=element('div',null,panel);
-  heading.className='company-heading';
-  const identity=element('div',null,heading);
-  identity.className='company-identity';
-  const identityLine=element('div',null,identity);identityLine.className='identity-line';
-  element('h1',data.company.legal_name,identityLine);
-  if (data.securities[0]?.ticker) element('span',data.securities[0].ticker,identityLine).className='ticker-label';
-  element('p',[data.securities.map(item=>item.exchange).filter(Boolean).join(' / '),data.company.sic_description].filter(Boolean).join(' · '),identity);
-  if (data.history?.status==='pending' || data.filings.some(filing=>filing.status==='pending')) {
-    const notice=element('p',data.history?.status==='pending' ? 'SEC history import is queued.' : 'Financial filings are processing.',heading);
-    notice.className='sync-notice';
-    notice.append(' ');
-    const refresh=element('button','Refresh data',notice);
-    refresh.type='button';
-    refresh.addEventListener('click',()=>load(data.company.cik));
-  }
-  const nav=element('nav',null,panel);nav.className='workspace-tabs';
-  nav.setAttribute('aria-label','Company research sections');
-  const tabs=[['overview','Overview'],['fundamentals','Fundamentals'],['statements','Statements'],
-    ['valuation','Valuation'],['market','Market'],['research','Research'],['filings','Filings']];
-  const navLinks=new Map(tabs.map(([id,label])=>{const item=element('a',label,nav);item.href='#'+id;return [id,item];}));
-  const all = prepare(data.financials);
-  const ordered = rows=>rows.sort((a,b)=>b.period_end.localeCompare(a.period_end));
-  const quarter = row=>row.period_start && days(row)>=65 && days(row)<=125;
-  const annual = row=>row.period_start && days(row)>=350 && days(row)<=380;
-  const latest = (metric,filter)=>ordered(all.filter(row=>row.metric===metric && filter(row)))[0];
-  const cards = element('section',null,panel);
-  cards.className='cards';
-  function card(label,value,detail) {
-    const box = element('div',null,cards);
-    box.className='card';
-    element('small',label,box);
-    element('strong',value,box);
-    if (detail) element('small',detail,box);
-    return box;
-  }
-  for (const metric of ['Revenue','Net Income','Diluted EPS','Free Cash Flow']) {
-    const row = latest(metric,quarter);
-    card(metric+' (Quarterly)',format(row?.value,row?.unit),row ? 'Period ended '+row.period_end+(row.data_status==='Preliminary'?' · Earnings release':'') : 'Data unavailable');
-  }
-  const marketCard=card('Market Cap (Estimate)','—','Loading dated inputs');
-  const screens=element('div',null,panel);screens.className='workspace-content';
-  const views=new Map();
-  function view(key) {
-    const section=element('section',null,screens);section.className='workspace-view';section.dataset.view=key;
-    views.set(key,section);return section;
-  }
-  const overview=view('overview');overview.id='overview';
-  const overviewLayout=element('div',null,overview);overviewLayout.className='overview-layout';
-  const chartArea=element('div',null,overviewLayout);chartArea.className='overview-chart';
-  const side=element('aside',null,overviewLayout);side.className='overview-side';
-  renderTrendChart(chartArea,all,{element,format,link});
-  marketContext(side,data,{compact:true});
-  overviewSnapshot(side,data);
-  recentFinancials(overview,all);
-
-  const fundamentalView=view('fundamentals');
-  const statementView=view('statements');statementView.id='statements';
-  const statementHeader=element('div',null,statementView);statementHeader.className='section-heading statement-heading';
-  const statementTitle=element('div',null,statementHeader);
-  element('h2','Financial statements',statementTitle);
-  element('small','Reported and derived amounts · click a value to view its filing',statementTitle);
-  const mode = element('select',null,statementHeader);
-  mode.setAttribute('aria-label','Financial period');
-  for (const text of ['Quarterly','Annual']) element('option',text,mode);
-  const statementTabs=element('div',null,statementView);statementTabs.className='statement-tabs';
-  statementTabs.setAttribute('aria-label','Statement type');
-  const statementButtons=new Map();
-  let activeStatement='Income Statement';
-  const statements = element('div',null,statementView);statements.className='statement-content';
-  function statementTables() {
-    statements.replaceChildren();
-    for (const [name,button] of statementButtons) button.setAttribute('aria-pressed',String(name===activeStatement));
-    const filter = mode.value==='Annual' ? annual : quarter;
-    const periods = [...new Set(ordered(all.filter(filter)).map(row=>row.period_end))].slice(0,8);
-    if (!periods.length) {
-      const reports = data.filings.filter(row=>/^10-[KQ](\/A)?$/.test(row.form));
-      const message = reports.some(row=>row.status==='pending')
-        ? 'Annual or quarterly reports are queued for processing.'
-        : reports.some(row=>row.status==='failed')
-          ? 'Financial data import failed. See the filing status below.'
-          : 'Financial data is not available for this view yet.';
-      element('p',message,statements);
-      return;
-    }
-    for (const [group,metrics] of Object.entries(groups).filter(([name])=>name===activeStatement)) {
-      const body = table(statements,['Metric',...periods]);
-      for (const metric of metrics) {
-        const tr = element('tr',null,body);
-        element('th',metric,tr).scope='row';
-        for (const period of periods) {
-          const cell = element('td',null,tr);
-          const row = all.find(row=>row.metric===metric && row.period_end===period && (group==='Balance Sheet' ? !row.period_start : filter(row)));
-          if (!row) cell.textContent='—';
-          else if (!row.inputs) link(cell,format(row.value,row.unit)+(row.data_status==='Preliminary'?' · Release':''),row.url);
-          else {
-            element('span',format(row.value,row.unit)+' · Derived · ',cell);
-            [...new Set(row.inputs.map(item=>item.url).filter(Boolean))].forEach((url,index)=>link(cell,' ['+(index+1)+'] ',url));
-          }
-        }
-      }
-    }
-  }
-  for (const name of Object.keys(groups)) {
-    const button=element('button',name,statementTabs);button.type='button';statementButtons.set(name,button);
-    button.addEventListener('click',()=>{activeStatement=name;statementTables();});
-  }
-  mode.addEventListener('change',statementTables);
-  statementTables();
-
-  const valuationView=view('valuation');valuationView.id='valuation';
-  element('h2','Valuation',valuationView);
-  const valuationMain=element('div',null,valuationView);
-  const valuationTools=element('div',null,valuationView);
-  const marketView=view('market');
-  marketContext(marketView,data);
-  const marketTools=element('div',null,marketView);marketTools.className='research-group';
-  const researchView=view('research');researchView.id='research';
-  element('h2','Research tools',researchView);
-  element('p','Explore company disclosures, compare peers, and examine a portfolio.',researchView);
-  function researchGroup(title,description) {
-    const group=element('section',null,researchView);group.className='research-group';
-    const heading=element('div',null,group);heading.className='research-group-heading';
-    element('h3',title,heading);element('small',description,heading);
-    const content=element('div',null,group);content.className='research-tool-grid';return content;
-  }
-  const companyResearch=researchGroup('Company research','Original disclosures and insider activity');
-  const comparisons=researchGroup('Explore and compare','Compare companies or screen for fundamentals');
-  const portfolio=researchGroup('Portfolio tools','Examine a weighted portfolio or historical returns');
-  const filingView=view('filings');
-  filingSearch(filingView,data.company.cik);
-  renderResearch(panel,data,{element,get,format,linePanel,link,openCompany:load,destinations:{
-    fundamentals:fundamentalView,valuation:valuationTools,market:marketTools,companyResearch,comparisons,portfolio}});
-  renderMarketValuation(valuationMain,data,{element,get,format,linePanel,link},marketCard);
-  const footer=element('p','SEC EDGAR · Prices are displayed as of their recorded trading date.',panel);footer.className='workspace-footer';
-
-  function activate(anchor) {
-    activateWorkspace(anchor,{views,navLinks,panel});
-  }
-  const onHashChange=()=>activate(location.hash.slice(1));
-  window.addEventListener('hashchange',onHashChange);
-  disposeWorkspace=()=>window.removeEventListener('hashchange',onHashChange);
-  for (const [name,item] of navLinks) item.addEventListener('click',()=>activate(name));
-  activate(location.hash.slice(1));
+function present(data){
+ panel.replaceChildren();const all=prepare(data.financials||[]);const shell=element('div',null,panel);shell.className='desk-shell';
+ const rail=element('aside',null,shell);rail.className='side-rail';element('small','WORKSPACE',rail).className='kicker';const nav=element('nav',null,rail);nav.className='workspace-tabs';nav.setAttribute('aria-label','Company research sections');
+ const views=new Map(),navLinks=new Map();for(const [id,name,,,,path] of platforms){const a=element('a',null,nav);a.href='#'+id;icon(path,a);element('span',name,a);navLinks.set(id,a);a.addEventListener('click',ev=>{ev.preventDefault();go(id,true);});}
+ const meta=element('div',null,rail);meta.className='rail-source';element('small','DATA SOURCES',meta);element('b','SEC EDGAR',meta);element('span','Filings & company facts',meta);element('b','Yahoo Finance',meta);element('span','End-of-day prices',meta);
+ const body=element('div',null,shell);body.className='desk-body';const head=element('div',null,body);head.className='company-heading';
+ const id=element('div',null,head);const symbol=data.securities[0]?.ticker||'Issuer';const sub=element('div',null,id);sub.className='identity-line';element('b',symbol,sub);element('span',data.securities.map(s=>s.exchange).join(' / ')||'SEC registrant',sub);
+ element('h1',data.company.legal_name,id);element('p',data.company.sic_description||'SEC registrant · CIK '+data.company.cik,id);
+ const quote=element('div',null,head);quote.className='header-quote';const latestStored=(data.prices||[]).find(r=>r.ticker===symbol);element('small','LAST CLOSE',quote);const price=element('strong',latestStored?new Intl.NumberFormat('en-US',{style:'currency',currency:latestStored.currency||'USD'}).format(latestStored.close):'—',quote);
+ const stamp=element('small',latestStored?shortDate(latestStored.traded_on):'Awaiting price coverage',quote);
+ if(data.securities.length===1){const security=data.securities[0];get('/api/companies/'+data.company.cik+'/prices?'+new URLSearchParams(security)).then(r=>{if(!head.isConnected)return;const p=r.prices?.filter(p=>numeric(p.close)>0).at(-1);if(p){price.textContent=new Intl.NumberFormat('en-US',{style:'currency',currency:r.currency}).format(p.close);stamp.textContent=shortDate(p.traded_on)+(r.stale?' · Cached':'');}}).catch(()=>{if(head.isConnected&&!latestStored)stamp.textContent='Price feed unavailable';});}
+ const refresh=element('button','Refresh data',head);refresh.className='refresh';refresh.type='button';refresh.onclick=()=>{cache.clear();load(data.company.cik,false,true);};
+ const pagehead=element('div',null,body);pagehead.className='page-heading';const ctx=element('div',null,pagehead),ey=element('small','',ctx),h=element('h2','',ctx),de=element('p','',ctx);
+ const basis=element('div',null,pagehead);basis.className='basis-select';element('small','REPORTING BASIS',basis);const bos=element('div',null,basis);const basisButtons=new Map();
+ for(const [k,n] of Object.entries(frequencies)){const b=element('button',n,bos);b.type='button';basisButtons.set(k,b);b.onclick=()=>{if(state.basis!==k){set('basis',k);basisAction();}};}
+ const screens=element('div',null,body);for(const [k] of platforms){const v=element('section',null,screens);v.className='workspace-view';v.dataset.view=k;views.set(k,v);}
+ const overview=views.get('overview');overview.id='overview';const strip=element('section',null,overview);strip.className='metric-strip';const overviewGrid=element('div',null,overview);overviewGrid.className='overview-grid';const main=element('div',null,overviewGrid),side=element('div',null,overviewGrid);main.className='sheet trend-sheet';side.className='overview-side';const priceDraw1=quotePanel(side,data,{compact:true});
+ const facts=element('section',null,side);facts.className='sheet snapshot';const recent=element('section',null,overview);recent.className='sheet';const marketCap=element('div',null,quote);marketCap.className='header-market-cap';element('small','MARKET CAP EST.',marketCap);element('strong','—',marketCap);element('small','Checking dated inputs',marketCap);
+ let briefReq=0;function summary(){
+   const basis=state.basis;const metrics=['Revenue','Net Income','Diluted EPS','Free Cash Flow'];const ds=chartData(all,{frequency:basis,range:8,metrics});const last=ds.periods.at(-1);
+   strip.replaceChildren();if(!last){const msg=element('p',missingStatus(data),strip);msg.className='coverage-note';}for(const s of (last?ds.series:[])){const p=s.points.at(-1);const c=element('div',null,strip);element('small',s.metric,c);element('b',format(p?.value,p?.row?.unit||'USD'),c);const txt=p?.yoy!=null?((p.yoy>0?'↑ ':p.yoy<0?'↓ ':'')+format(Math.abs(p.yoy),'%')+' YoY'):p?.value==null?(basis==='ttm'&&s.metric.endsWith('EPS')?'Split basis unverified':'No comparable value'):'YoY basis unavailable';element('span',txt,c).className=p?.yoy>0?'positive':p?.yoy<0?'negative':'';}
+   main.replaceChildren();renderTrendChart(main,all,{element,format,link,state,set});facts.replaceChildren();heading(facts,'PERIOD SNAPSHOT','Operating profile',last?frequencies[basis]+' · '+shortDate(last):missingStatus(data));
+   const id=++briefReq;get('/api/companies/'+data.company.cik+'/metrics?frequency='+basis+'&limit=1').then(r=>{if(id!==briefReq||!facts.isConnected)return;const specs=[['revenue_yoy','Revenue growth · YoY'],['gross_margin','Gross margin'],['operating_margin','Operating margin'],['fcf_margin','Free cash flow margin'],['roe','Return on equity · TTM']];if(!r.metrics.some(a=>a.value!=null)){element('p',missingStatus(data),facts).className='empty-note';return;}labels(facts,specs.map(([k,n])=>{const m=r.metrics.find(a=>a.key===k);return [n,m?.value==null?'—':format(m.value,m.unit)];}));const a=element('a','Inspect ratios and inputs →',facts);a.href='#fundamentals';}).catch(err=>{if(id===briefReq&&facts.isConnected)element('p',err.message,facts);});
+   recent.replaceChildren();heading(recent,'PERIOD COMPARISON','Recent financials',frequencies[basis]+' · amounts in USD, EPS in USD/share · fiscal period ends');if(!last){element('p',missingStatus(data),recent);return;}
+   const latestRow=ds.series.map(s=>s.points.at(-1)?.row).find(Boolean);if(latestRow){const src=element('p',(latestRow.data_status||'Reported')+' · '+(latestRow.form||'SEC filing')+(latestRow.filed?' · Filed '+shortDate(latestRow.filed):''),recent);src.className='period-source';}const tb=table(recent,['Period ended',...metrics]);ds.periods.slice(-4).reverse().forEach(d=>{const tr=element('tr',null,tb);element('th',shortDate(d),tr).scope='row';ds.series.forEach(s=>{const p=s.points.find(x=>x.date===d);element('td',format(p?.value,p?.row?.unit||'USD'),tr);});});}
+ const helpers={element,get,format,linePanel,link,state,set,openCompany:load};
+ const ana=analysisLens(views.get('fundamentals'),data,helpers),stm=statementWorkspace(views.get('statements'),all,data,helpers);
+ const vv=views.get('valuation');vv.id='valuation';const valuationMain=element('div',null,vv);valuationMain.className='valuation-workspace';const valuationTools=element('div',null,vv);
+ const mv=views.get('market');mv.id='market';const priceDraw2=quotePanel(mv,data);const marketTools=element('div',null,mv);
+ shell.addEventListener('price-range',()=>{priceDraw1();priceDraw2();});
+ const rv=views.get('research');rv.id='research';function toolbox(title,desc){const s=element('section',null,rv);s.className='toolgroup';heading(s,'RESEARCH TOOLS',title,desc);const d=element('div',null,s);d.className='tools-list';return d;}
+ const disclosures=toolbox('Company disclosures','Business segments, management guidance and ownership records.'),comparisons=toolbox('Cross-company research','Compare comparable periods, screen ratios and inspect outliers.'),portfolio=toolbox('Portfolio analysis','Use explicit weights and documented historical assumptions.');
+ renderResearch(panel,data,{...helpers,destinations:{fundamentals:views.get('fundamentals'),valuation:valuationTools,market:marketTools,companyResearch:disclosures,comparisons,portfolio}});
+ renderMarketValuation(valuationMain,data,helpers,marketCap);filingSearch(views.get('filings'),data.company.cik);
+ const methodology=element('details',null,views.get('filings'));methodology.className='methodology';element('summary','Sources, timing and calculation methods',methodology);element('p','Reported facts retain fiscal start and end dates, filing accession and units. Calculated figures disclose the inputs. TTM flows require four consecutive quarters. Cash and debt are point-in-time balances. Free cash flow deducts cash capex from operating cash flow. Valuation uses information public before the trading date.',methodology);link(methodology,'SEC EDGAR company filings','https://www.sec.gov/edgar/search/');
+ function go(anchor,push=false){const result=activateWorkspace(anchor,{views,navLinks,panel});const row=platforms.find(p=>p[0]===result.key);ey.textContent=row[2];h.textContent=row[3];de.textContent=row[4];basis.hidden=!['overview','fundamentals','statements'].includes(row[0]);if(push)url(true,anchor);if(result.key==='filings'){const fi=panel.querySelector('#filings');if(fi)fi.open=true;}if(push)window.scrollTo?.({top:0,behavior:'instant'});}
+ renderRoute=go;basisAction=()=>{basisButtons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===state.basis)));summary();stm();ana();};refreshVisible=()=>{basisButtons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===state.basis)));summary();};
+ screens.addEventListener('click',ev=>{const a=ev.target.closest?.('a[href^="#"]');if(a){ev.preventDefault();go(a.getAttribute('href').slice(1),true);}});
+ refreshVisible();go(location.hash.slice(1));
 }
 function filingSearch(parent,cik) {
   const section=element('details',null,parent);
@@ -469,13 +163,13 @@ function filingSearch(parent,cik) {
   async function load(page) {
     const token=++currentRequest;
     initialized=true;
-    results.replaceChildren();
     status.textContent='Finding filings…';
     params.set('page',page);
     try {
       const result=await get('/api/companies/'+cik+'/filings?'+params);
       if (token!==currentRequest) return;
-      status.textContent=result.filings.length ? '' : 'No filings match these filters.';
+      results.replaceChildren();
+      status.textContent=result.filings.length ? 'Page '+page+' · '+result.filings.length+' filings shown' : 'No filings match these filters. Try another form or date range.';
       if (!result.filings.length && page===1) return;
       if (result.filings.length) {
         const body=table(results,['Form','Filed','Report date','Status','Documents']);
@@ -513,6 +207,7 @@ function filingSearch(parent,cik) {
   }
   form.addEventListener('submit',event=>{
     event.preventDefault();
+    if(from.value&&to.value&&from.value>to.value){status.textContent='The end date must follow the start date.';return;}
     params=new URLSearchParams({form:type.value,from:from.value,to:to.value,q:query.value.trim()});
     load(1);
   });
@@ -523,58 +218,25 @@ function filingSearch(parent,cik) {
   if (location.hash==='#filings') section.open=true;
 }
 
-async function search(term,openFirst) {
-  const token = ++operation;
-  status.textContent='Searching…';
-  results.replaceChildren();
-  try {
-    const companies = await get('/api/companies?q='+encodeURIComponent(term));
-    if (token!==operation) return;
-    if (!companies.length) status.textContent='No matching companies. The SEC directory may still be syncing.';
-    else {
-      status.textContent='';
-      for (const company of companies) {
-        const item = element('li',null,results);
-        const button = element('button',company.ticker+' · '+company.legal_name,item);
-        button.addEventListener('click',()=>{results.replaceChildren();load(company.cik);});
-      }
-      if (openFirst) {
-        if (companies.length===1) results.replaceChildren();
-        await load(companies[0].cik);
-      }
-    }
-  } catch (error) {
-    if (token===operation) status.textContent=error.message;
-  }
-}
-async function load(cik) {
-  const token = ++operation;
-  status.textContent='Loading company…';
-  try {
-    const data = await get('/api/companies/'+cik);
-    if (token!==operation) return;
-    status.textContent='';
-    present(data);
-  } catch (error) {
-    if (token===operation) status.textContent=error.message;
-  }
-}
-document.querySelector('#search').addEventListener('submit',event=>{
-  event.preventDefault();
-  if (query.value.trim()) search(query.value.trim(),true);
-});
-search('NVDA',true);
 
-const themeButton=document.querySelector('#theme');
-let theme='dark';
-try { theme=localStorage.getItem('stock-fundamentals-theme') || 'dark'; } catch {}
-function applyTheme() {
-  document.documentElement.dataset.theme=theme;
-  themeButton.textContent=theme==='dark'?'Light mode':'Dark mode';
-}
-themeButton.addEventListener('click',()=>{
-  theme=theme==='dark'?'light':'dark';
-  try { localStorage.setItem('stock-fundamentals-theme',theme); } catch {}
-  applyTheme();
-});
-applyTheme();
+let searchId=0,timer,items=[],active=-1;
+function dismiss(){items=[];active=-1;results.hidden=true;results.replaceChildren();query.setAttribute('aria-expanded','false');query.removeAttribute('aria-activedescendant');}
+async function search(term,commit=false){const token=++searchId;if(!term){dismiss();return;}try{const matches=await get('/api/companies?q='+encodeURIComponent(term));if(token!==searchId)return;
+ if(commit){const exact=matches.find(m=>m.ticker?.toUpperCase()===term.toUpperCase());if(exact||matches.length===1){pick(exact||matches[0]);return;}}
+ results.replaceChildren();items=matches.slice(0,10);active=-1;query.removeAttribute('aria-activedescendant');results.hidden=false;query.setAttribute('aria-expanded','true');
+ if(!items.length){const li=element('li','No matching companies. Try another ticker or company name.',results);li.setAttribute('role','option');li.setAttribute('aria-disabled','true');return;}
+ items.forEach((m,i)=>{const opt=element('li',null,results);opt.id='company-option-'+i;opt.setAttribute('role','option');opt.setAttribute('aria-selected','false');element('b',m.ticker,opt);element('span',m.legal_name,opt);element('small',m.exchange||'',opt);opt.addEventListener('pointerdown',e=>e.preventDefault());opt.addEventListener('click',()=>pick(m));});
+ }catch(err){if(token===searchId){dismiss();status.textContent='Company search failed. '+err.message;}}}
+function pick(m){++searchId;dismiss();query.value='';load(m.cik,true);}
+async function load(cik,push=false,refresh=false){const token=++operation,position=refresh?(window.scrollY||0):0,priorFocus=refresh?document.activeElement:null,held=priorFocus?.getAttribute?.('aria-label'),wasRefresh=priorFocus?.classList?.contains('refresh');status.textContent=refresh?'Refreshing company data…':'Loading company…';try{const data=await get('/api/companies/'+cik);if(token!==operation)return;current=String(data.company.cik);url(push);status.textContent='';present(data);if(refresh&&globalThis.requestAnimationFrame)requestAnimationFrame(()=>{const next=wasRefresh?panel.querySelector('.refresh'):held?[...panel.querySelectorAll('[aria-label]')].find(n=>n.getAttribute('aria-label')===held):null;next?.focus({preventScroll:true});window.scrollTo(0,position);});}
+ catch(err){if(token===operation){status.textContent=(current?'Still showing the previous company data. ':'')+err.message+' ';const b=element('button','Retry',status);b.onclick=()=>load(cik,push,refresh);}}}
+query.addEventListener('input',()=>{++searchId;clearTimeout(timer);dismiss();const value=query.value.trim();if(value)timer=setTimeout(()=>search(value),160);});
+query.addEventListener('keydown',e=>{if(e.key==='Escape'){++searchId;clearTimeout(timer);dismiss();return;}if(!items.length)return;if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();active=(active+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;const nodes=results.querySelectorAll('[role=option]');nodes.forEach((n,i)=>n.setAttribute('aria-selected',String(i===active)));query.setAttribute('aria-activedescendant','company-option-'+active);nodes[active]?.scrollIntoView?.({block:'nearest'});}else if(e.key==='Enter'&&active>=0){e.preventDefault();pick(items[active]);}});
+document.querySelector('#search').addEventListener('submit',e=>{e.preventDefault();clearTimeout(timer);if(query.value.trim())search(query.value.trim(),true);});
+document.addEventListener?.('pointerdown',e=>{if(!e.target.closest('.search-shell')){++searchId;clearTimeout(timer);dismiss();}});
+const theme=document.querySelector('#theme');let scheme='dark';try{scheme=localStorage.getItem('stock-fundamentals-theme')==='light'?'light':'dark';}catch{}
+function apply(){document.documentElement.dataset.theme=scheme;theme.textContent=scheme==='dark'?'Light mode':'Dark mode';}
+theme.addEventListener('click',()=>{scheme=scheme==='dark'?'light':'dark';apply();try{localStorage.setItem('stock-fundamentals-theme',scheme);}catch{}});apply();
+window.addEventListener('hashchange',()=>renderRoute(location.hash.slice(1)));
+window.addEventListener('popstate',()=>{const cik=restore();if(cik&&cik!==current)load(cik);else if(current){basisAction();renderRoute(location.hash.slice(1));}});
+const start=restore();if(start&&/^\d{1,10}$/.test(start))load(start);else get('/api/companies?q=NVDA').then(m=>{const issuer=m.find(r=>r.ticker==='NVDA')||m[0];if(operation)return;if(issuer)return load(issuer.cik);status.textContent='Search the SEC directory to open a company.';}).catch(err=>{status.textContent=err.message;});

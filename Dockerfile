@@ -9,5 +9,8 @@ COPY *.mjs schema.sql price-history.py ./
 COPY public ./public
 COPY data ./data
 COPY research ./research
+COPY scripts/build-frontend.mjs ./scripts/
+RUN npm run build
+ENV NODE_ENV=production
 USER node
 CMD ["node","server.mjs"]

@@ -91,6 +91,7 @@ function observation(key, period, value, rows, missingReason = null) {
 }
 
 function ttmFlow(rows, metric, period) {
+  if(metric.endsWith('Shares') || metric.endsWith('EPS'))return null;
   const target = rows.filter(row => row.metric === metric && duration(row) >= 65 && duration(row) <= 125 && row.period_end <= period.end)
     .sort((a,b) => b.period_end.localeCompare(a.period_end));
   const unique = [];
@@ -175,7 +176,7 @@ export function calculateMetrics(facts, {frequency = 'quarterly', limit = 20, si
     const dilutedShares=frequency==='ttm' ? null : flow('Diluted Weighted Average Shares');
     for (const [key,metric] of [['revenue_per_diluted_share','Revenue'],['fcf_per_diluted_share','Free Cash Flow']]) {
       const numerator=flow(metric);
-      emit(key,period,number(numerator)!==null && number(dilutedShares)>0 && numerator.unit==='USD' && dilutedShares.unit==='shares' ? number(numerator)/number(dilutedShares) : null,
+      emit(key,period,number(numerator)!==null && number(dilutedShares)>0 && frequency!=='ttm' && numerator.unit==='USD' && dilutedShares.unit==='shares' ? number(numerator)/number(dilutedShares) : null,
         [numerator,dilutedShares],'Comparable diluted weighted-average shares are required.');
     }
     for (const [key,numerator,denominator,scale] of [
