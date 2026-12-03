@@ -1,0 +1,78 @@
+name: Financial research visual review
+on:
+  push:
+    branches: [codex/equity-research-workspace]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: stock_review
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --omit=dev
+      - run: npm run build
+      - name: Unit and PostgreSQL integration tests
+        id: tests
+        continue-on-error: true
+        env:
+          FINANCIAL_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/stock_review
+        run: npm test
+      - name: Price adapter tests
+        run: python3 -m unittest discover -s tests -p '*_test.py'
+      - name: Install isolated browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/visual-browser" playwright@1.56.1
+          "$RUNNER_TEMP/visual-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Compare production build with the original application
+        id: browser
+        env:
+          DESIGN_REVIEW_DB: '1'
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/stock_review
+          YFINANCE_PYTHON: /bin/false
+        run: |
+          mkdir -p "$RUNNER_TEMP/stock-before" browser-artifacts
+          git archive 2acb90e4221ddcddda341a50a903769cf3e957ad | tar -x -C "$RUNNER_TEMP/stock-before"
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/stock-before/node_modules"
+          node scripts/design-review/seed.mjs
+          (cd "$RUNNER_TEMP/stock-before" && exec env PORT=3100 node server.mjs) >browser-artifacts/before-server.log 2>&1 & A=$!
+          env NODE_ENV=production PORT=3101 node server.mjs >browser-artifacts/after-server.log 2>&1 & B=$!
+          trap 'kill "$A" "$B" 2>/dev/null || true' EXIT
+          for port in 3100 3101; do
+            for i in $(seq 1 40); do if curl -fsS "http://127.0.0.1:$port/" >/dev/null; then break; fi; sleep 1; done
+          done
+          PLAYWRIGHT_MODULES="$RUNNER_TEMP/visual-browser" node scripts/design-review/browser.mjs
+      - name: Prepare evidence gallery
+        if: always()
+        run: |
+          python3 -m venv "$RUNNER_TEMP/visual-images"
+          "$RUNNER_TEMP/visual-images/bin/pip" install -q pillow==11.3.0
+          "$RUNNER_TEMP/visual-images/bin/python" scripts/design-review/gallery.py
+      - name: Save actual browser captures and evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: research-review-${{ github.run_number }}
+          path: browser-artifacts/
+          retention-days: 30
+      - name: Check test outcome
+        if: always()
+        run: test '${{ steps.tests.outcome }}' = success && test '${{ steps.browser.outcome }}' = success

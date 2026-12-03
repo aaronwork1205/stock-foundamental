@@ -1,0 +1,235 @@
+{
+  "note": "Rendering QA only. A limited selection of published fiscal observations. Units match SEC filing tables converted from millions to dollars. Each filing resolves to the SEC Archives using its CIK, accession and source filename. Cash capex and distributions are positive spending magnitudes. Additional curated figures come from data/reviewed-nvda.json.",
+  "close_source": "https://stockanalysis.com/stocks/nvda/history/",
+  "close_note": "Selected unadjusted closing prices from the Close column. Observations with unknown corporate-action coverage are not proof of the absence of splits. No quotes after December 2 are included.",
+  "closes": [
+    [
+      "2026-09-24",
+      224.58
+    ],
+    [
+      "2026-11-16",
+      156.14
+    ],
+    [
+      "2026-11-17",
+      155.46
+    ],
+    [
+      "2026-11-18",
+      150.96
+    ],
+    [
+      "2026-11-19",
+      145.98
+    ],
+    [
+      "2026-11-20",
+      125.53
+    ],
+    [
+      "2026-11-23",
+      165.05
+    ],
+    [
+      "2026-11-24",
+      155.38
+    ],
+    [
+      "2026-11-25",
+      149.3
+    ],
+    [
+      "2026-11-27",
+      150.49
+    ],
+    [
+      "2026-11-30",
+      152.55
+    ],
+    [
+      "2026-12-01",
+      156.67
+    ],
+    [
+      "2026-12-02",
+      151.72
+    ]
+  ],
+  "batches": [
+    {
+      "cik": 1045810,
+      "name": "NVIDIA CORP",
+      "filings": [
+        {
+          "accession": "0001045810-26-000019",
+          "form": "8-K",
+          "filed": "2026-02-25",
+          "accepted_at": "2026-02-25T16:31:25-05:00",
+          "report_date": "2026-02-25",
+          "items": "2.02,9.01",
+          "document": "nvda-20260225.htm",
+          "source": "q4fy26pr.htm",
+          "facts": [
+            ["Revenue", "2025-10-27", "2026-01-25", "USD", 68127000000],
+            ["Revenue", "2024-10-28", "2025-01-26", "USD", 39331000000],
+            ["Revenue", "2025-01-27", "2026-01-25", "USD", 215938000000],
+            ["Revenue", "2024-01-29", "2025-01-26", "USD", 130497000000],
+            ["Gross Profit", "2025-10-27", "2026-01-25", "USD", 51093000000],
+            ["Gross Profit", "2024-10-28", "2025-01-26", "USD", 28723000000],
+            ["Gross Profit", "2025-01-27", "2026-01-25", "USD", 153463000000],
+            ["Gross Profit", "2024-01-29", "2025-01-26", "USD", 97858000000],
+            ["Operating Income", "2025-10-27", "2026-01-25", "USD", 44299000000],
+            ["Operating Income", "2024-10-28", "2025-01-26", "USD", 24034000000],
+            ["Operating Income", "2025-01-27", "2026-01-25", "USD", 130387000000],
+            ["Operating Income", "2024-01-29", "2025-01-26", "USD", 81453000000],
+            ["Net Income", "2025-10-27", "2026-01-25", "USD", 42960000000],
+            ["Net Income", "2024-10-28", "2025-01-26", "USD", 22091000000],
+            ["Net Income", "2025-01-27", "2026-01-25", "USD", 120067000000],
+            ["Net Income", "2024-01-29", "2025-01-26", "USD", 72880000000],
+            ["Diluted EPS", "2024-10-28", "2025-01-26", "USD/shares", 0.89],
+            ["Diluted EPS", "2025-01-27", "2026-01-25", "USD/shares", 4.9],
+            ["Diluted EPS", "2024-01-29", "2025-01-26", "USD/shares", 2.94],
+            ["Operating Cash Flow", "2025-10-27", "2026-01-25", "USD", 36190000000],
+            ["Operating Cash Flow", "2024-10-28", "2025-01-26", "USD", 16628000000],
+            ["Operating Cash Flow", "2025-01-27", "2026-01-25", "USD", 102718000000],
+            ["Operating Cash Flow", "2024-01-29", "2025-01-26", "USD", 64089000000],
+            ["Capital Expenditures", "2025-10-27", "2026-01-25", "USD", 1284000000],
+            ["Capital Expenditures", "2024-10-28", "2025-01-26", "USD", 1077000000],
+            ["Capital Expenditures", "2025-01-27", "2026-01-25", "USD", 6042000000],
+            ["Capital Expenditures", "2024-01-29", "2025-01-26", "USD", 3236000000],
+            ["Dividends Paid", "2025-10-27", "2026-01-25", "USD", 243000000],
+            ["Dividends Paid", "2024-10-28", "2025-01-26", "USD", 245000000],
+            ["Dividends Paid", "2025-01-27", "2026-01-25", "USD", 974000000],
+            ["Dividends Paid", "2024-01-29", "2025-01-26", "USD", 834000000]
+          ]
+        },
+        {
+          "accession": "0001045810-26-000051",
+          "form": "8-K",
+          "filed": "2026-05-20",
+          "accepted_at": "2026-05-20T16:21:19-04:00",
+          "report_date": "2026-05-20",
+          "items": "2.02,9.01",
+          "document": "nvda-20260520.htm",
+          "source": "q1fy27pr.htm",
+          "facts": [
+            ["Revenue", "2026-01-26", "2026-04-26", "USD", 81615000000],
+            ["Revenue", "2025-01-27", "2025-04-27", "USD", 44062000000],
+            ["Gross Profit", "2026-01-26", "2026-04-26", "USD", 61157000000],
+            ["Gross Profit", "2025-01-27", "2025-04-27", "USD", 26668000000],
+            ["Operating Income", "2026-01-26", "2026-04-26", "USD", 53536000000],
+            ["Operating Income", "2025-01-27", "2025-04-27", "USD", 21638000000],
+            ["Net Income", "2026-01-26", "2026-04-26", "USD", 58321000000],
+            ["Net Income", "2025-01-27", "2025-04-27", "USD", 18775000000],
+            ["Diluted EPS", "2026-01-26", "2026-04-26", "USD/shares", 2.39],
+            ["Diluted EPS", "2025-01-27", "2025-04-27", "USD/shares", 0.76],
+            ["Operating Cash Flow", "2026-01-26", "2026-04-26", "USD", 50344000000],
+            ["Operating Cash Flow", "2025-01-27", "2025-04-27", "USD", 27414000000],
+            ["Capital Expenditures", "2026-01-26", "2026-04-26", "USD", 1757000000],
+            ["Capital Expenditures", "2025-01-27", "2025-04-27", "USD", 1227000000],
+            ["Dividends Paid", "2026-01-26", "2026-04-26", "USD", 243000000],
+            ["Dividends Paid", "2025-01-27", "2025-04-27", "USD", 244000000]
+          ]
+        },
+        {
+          "accession": "0001045810-26-000073",
+          "form": "8-K",
+          "filed": "2026-08-26",
+          "accepted_at": "2026-08-26T16:21:19-04:00",
+          "report_date": "2026-08-26",
+          "items": "2.02,9.01",
+          "document": "nvda-20260826.htm",
+          "source": "q2fy27pr.htm",
+          "facts": [
+            ["Revenue", "2026-04-27", "2026-07-26", "USD", 96221000000],
+            ["Revenue", "2025-04-28", "2025-07-27", "USD", 46743000000],
+            ["Gross Profit", "2026-04-27", "2026-07-26", "USD", 72142000000],
+            ["Gross Profit", "2025-04-28", "2025-07-27", "USD", 33853000000],
+            ["Operating Income", "2026-04-27", "2026-07-26", "USD", 63734000000],
+            ["Operating Income", "2025-04-28", "2025-07-27", "USD", 28440000000],
+            ["Net Income", "2026-04-27", "2026-07-26", "USD", 59688000000],
+            ["Net Income", "2025-04-28", "2025-07-27", "USD", 26422000000],
+            ["Diluted EPS", "2026-04-27", "2026-07-26", "USD/shares", 2.46],
+            ["Diluted EPS", "2025-04-28", "2025-07-27", "USD/shares", 1.08],
+            ["Operating Cash Flow", "2026-04-27", "2026-07-26", "USD", 24077000000],
+            ["Operating Cash Flow", "2025-04-28", "2025-07-27", "USD", 15365000000],
+            ["Capital Expenditures", "2026-04-27", "2026-07-26", "USD", 2677000000],
+            ["Capital Expenditures", "2025-04-28", "2025-07-27", "USD", 1894000000],
+            ["Dividends Paid", "2026-04-27", "2026-07-26", "USD", 6047000000],
+            ["Dividends Paid", "2025-04-28", "2025-07-27", "USD", 244000000]
+          ]
+        },
+        {
+          "accession": "0001045810-26-000088",
+          "form": "8-K",
+          "filed": "2026-11-17",
+          "accepted_at": "2026-11-17T16:20:51-05:00",
+          "report_date": "2026-11-17",
+          "items": "2.02,9.01",
+          "document": "nvda-20261117.htm",
+          "source": "supplementalfinancialinfor.htm",
+          "facts": [
+            ["Revenue", "2025-07-28", "2025-10-26", "USD", 57006000000],
+            ["Gross Profit", "2025-07-28", "2025-10-26", "USD", 41849000000],
+            ["Operating Income", "2025-07-28", "2025-10-26", "USD", 36010000000],
+            ["Net Income", "2025-07-28", "2025-10-26", "USD", 31910000000],
+            ["Operating Cash Flow", "2025-07-28", "2025-10-26", "USD", 23750000000],
+            ["Capital Expenditures", "2025-07-28", "2025-10-26", "USD", 1637000000],
+            ["Dividends Paid", "2025-07-28", "2025-10-26", "USD", 243000000]
+          ]
+        }
+      ]
+    },
+    {
+      "cik": 320193,
+      "name": "Apple Inc.",
+      "filings": [
+        {
+          "accession": "0000320193-24-000081",
+          "form": "10-Q",
+          "filed": "2024-08-02",
+          "accepted_at": "2024-08-01T18:03:34-04:00",
+          "report_date": "2024-06-29",
+          "items": "",
+          "document": "aapl-20240629.htm",
+          "source": "aapl-20240629.htm",
+          "facts": [
+            ["Revenue", "2024-03-31", "2024-06-29", "USD", 85777000000],
+            ["Revenue", "2023-04-02", "2023-07-01", "USD", 81797000000],
+            ["Gross Profit", "2024-03-31", "2024-06-29", "USD", 39678000000],
+            ["Gross Profit", "2023-04-02", "2023-07-01", "USD", 36413000000],
+            ["Operating Income", "2024-03-31", "2024-06-29", "USD", 25352000000],
+            ["Operating Income", "2023-04-02", "2023-07-01", "USD", 22998000000],
+            ["Net Income", "2024-03-31", "2024-06-29", "USD", 21448000000],
+            ["Net Income", "2023-04-02", "2023-07-01", "USD", 19881000000],
+            ["Diluted EPS", "2024-03-31", "2024-06-29", "USD/shares", 1.4],
+            ["Diluted EPS", "2023-04-02", "2023-07-01", "USD/shares", 1.26]
+          ]
+        },
+        {
+          "accession": "0000320193-24-000123",
+          "form": "10-K",
+          "filed": "2024-11-01",
+          "accepted_at": "2024-11-01T06:01:36-04:00",
+          "report_date": "2024-09-28",
+          "items": "",
+          "document": "aapl-20240928.htm",
+          "source": "aapl-20240928.htm",
+          "facts": [
+            ["Revenue", "2023-10-01", "2024-09-28", "USD", 391035000000],
+            ["Revenue", "2022-09-25", "2023-09-30", "USD", 383285000000],
+            ["Gross Profit", "2023-10-01", "2024-09-28", "USD", 180683000000],
+            ["Gross Profit", "2022-09-25", "2023-09-30", "USD", 169148000000],
+            ["Operating Income", "2023-10-01", "2024-09-28", "USD", 123216000000],
+            ["Operating Income", "2022-09-25", "2023-09-30", "USD", 114301000000],
+            ["Net Income", "2023-10-01", "2024-09-28", "USD", 93736000000],
+            ["Net Income", "2022-09-25", "2023-09-30", "USD", 96995000000],
+            ["Diluted EPS", "2023-10-01", "2024-09-28", "USD/shares", 6.08],
+            ["Diluted EPS", "2022-09-25", "2023-09-30", "USD/shares", 6.13]
+          ]
+        }
+      ]
+    }
+  ]
+}
