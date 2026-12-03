@@ -23,14 +23,15 @@ export function valueAtClose(price,facts,actions=[]) {
   const shares=rows.filter(row=>row.metric==='Shares Outstanding' && !row.period_start && row.unit==='shares' &&
     row.period_end<=price.traded_on && row.tag==='dei:EntityCommonStockSharesOutstanding')
     .sort((a,b)=>b.period_end.localeCompare(a.period_end))[0];
-  const eligible=shares && Number(shares.value)>0 && (Date.parse(price.traded_on)-Date.parse(shares.period_end))/day<=365*4.8;
+  const covered=date=>price.split_coverage_from===undefined||(price.split_coverage_from!==null&&date>=price.split_coverage_from);
+  const eligible=shares && covered(shares.period_end) && Number(shares.value)>0 && (Date.parse(price.traded_on)-Date.parse(shares.period_end))/day<=365*4.8;
   const splits=eligible?actions.filter(s=>s.type==='split'&&s.date>shares.period_end&&s.date<=price.traded_on):[];
   const shareCount=eligible?splits.reduce((n,s)=>n*Number(s.value),Number(shares.value)):null;
   const marketCap=shareCount>0?Number(price.close)*shareCount:null;
   const end=rows.filter(r=>r.period_start && days(r)>=65 && days(r)<=125 && r.period_end<=price.traded_on && ['Revenue','Net Income','Diluted EPS','Operating Cash Flow'].includes(r.metric)).map(r=>r.period_end).sort().at(-1);
   const revenue=trailing(rows,'Revenue',end),fcf=trailing(rows,'Free Cash Flow',end),eps=trailing(rows,'Diluted EPS',end);
   const operating=trailing(rows,'Operating Income',end),depreciation=trailing(rows,'Depreciation and Amortization',end);
-  const epsSplit=eps && actions.some(action=>action.type==='split' && action.date>eps.quarters.at(-1).period_start && action.date<=price.traded_on);
+  const epsSplit=eps && (!covered(eps.quarters.at(-1).period_start)||actions.some(action=>action.type==='split' && action.date>eps.quarters.at(-1).period_start && action.date<=price.traded_on));
   const dates=rows.filter(row=>row.metric==='Total Assets' && !row.period_start && row.period_end<=price.traded_on)
     .map(row=>row.period_end).sort().reverse();
   const balanceDate=dates[0];
@@ -45,11 +46,11 @@ export function valueAtClose(price,facts,actions=[]) {
     marketCap+debtInfo.value+Number(preferred.value)+Number(noncontrolling.value)-Number(cash.value)-Number(investments.value);
   const ebitda=operating?.unit==='USD' && depreciation?.unit==='USD' &&
     operating.quarters.at(-1).period_start===depreciation.quarters.at(-1).period_start ? operating.value+depreciation.value : null;
-  const sourceRows=[shares,equity,...components,currentLong,...(revenue?.quarters || []),...(eps?.quarters || []),...(fcf?.quarters || [])];
+  const sourceRows=[shares,equity,...components,currentLong,...(operating?.quarters||[]),...(depreciation?.quarters||[]),...(revenue?.quarters || []),...(eps?.quarters || []),...(fcf?.quarters || [])];
   const sourceUrls=[...new Set(sourceRows.flatMap(row=>row?.inputs || [row]).map(row=>row?.url).filter(Boolean))];
   return {date:price.traded_on,close:Number(price.close),currency:price.currency,market_cap:marketCap,
     shares:shareCount,shares_date:eligible?shares.period_end:null,share_source:shares?.url,share_accession:shares?.accession,
-    reason:eligible?null:'An eligible common-share count is unavailable for this close.',
+    reason:eligible?null:shares&&!covered(shares.period_end)?'Stored closes lack verified split coverage from the reported share date.':'An eligible common-share count is unavailable for this close.',
     missing_reasons:{pe:!eps?'Four comparable quarters of diluted EPS ending in the latest reporting period are required.':epsSplit?'Split-adjusted EPS basis is unverified.':eps.value<=0?'Trailing earnings are nonpositive.':null,enterprise_value:[...(!marketCap?['market capitalization']:[]),...(debtInfo.value==null?['total debt']:[]),...[[cash,'cash'],[investments,'eligible investments'],[preferred,'preferred equity'],[noncontrolling,'noncontrolling interest']].filter(([x])=>!x).map(([,n])=>n)].join(', '),fcf:!fcf?'Four consecutive quarters of operating cash flow and capex are required.':null},
     fcf_end:fcf?.quarters[0].period_end||null,
     ttm_eps:eps?.unit==='USD/shares' && eps.value>0 && !epsSplit ? eps.value : null,
@@ -77,7 +78,7 @@ export async function valuationHistory(cik,quote,queryFinancials) {
   const actions=quote.prices.filter(row=>row.split_ratio>0).map(row=>({type:'split',date:row.traded_on,value:row.split_ratio}));
   const points=await Promise.all(sampled.map(async point=>{
     const facts=await queryFinancials(cik,previousDate(point.traded_on));
-    return valueAtClose({...point,currency:quote.currency},facts,actions);
+    return valueAtClose({...point,currency:quote.currency,split_coverage_from:quote.split_coverage_from},facts,actions);
   }));
   const end=points.at(-1);
   const attributions={};
@@ -91,5 +92,5 @@ export async function valuationHistory(cik,quote,queryFinancials) {
     }
   }
   return {source:quote.source,price_observed_at:quote.fetched_at,stale:Boolean(quote.stale),points,attributions,
-    note:'Monthly closing estimates. Yahoo historical closes and corporate actions are provider-supplied. Dates before a subsequent split are omitted pending historical basis verification.'};
+    note:(quote.stale?'Cached closes. ':'')+'Monthly samples use the last observed trading date. Valuations need compatible financials and a verified split basis. Dates before a subsequent split are omitted.'};
 }

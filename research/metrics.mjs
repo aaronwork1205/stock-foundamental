@@ -91,7 +91,7 @@ function observation(key, period, value, rows, missingReason = null) {
 }
 
 function ttmFlow(rows, metric, period) {
-  if(metric.endsWith('Shares') || metric.endsWith('EPS'))return null;
+  if(metric.endsWith('Shares') || metric.endsWith('EPS'))return rows.find(r=>r.metric===metric && r.period_end===period.end && duration(r)>=350 && duration(r)<=380 && !r.inputs) || null;
   const target = rows.filter(row => row.metric === metric && duration(row) >= 65 && duration(row) <= 125 && row.period_end <= period.end)
     .sort((a,b) => b.period_end.localeCompare(a.period_end));
   const unique = [];

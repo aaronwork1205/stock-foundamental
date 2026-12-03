@@ -7,13 +7,13 @@ const read=async path=>JSON.parse(await readFile(new URL(path,import.meta.url),'
 const curated=await read('../../data/reviewed-nvda.json'),snapshot=await read('./observations.json');
 try{
  await migrate();for(const b of [curated,...snapshot.batches])await importReviewed(b);
- const companies=[[1045810,'NVIDIA CORP','NVDA','Nasdaq','3674','Semiconductors and related devices'],[320193,'Apple Inc.','AAPL','Nasdaq','3571','Electronic computers'],[19617,'JPMORGAN CHASE & CO','JPM','NYSE','6021','National commercial banks']];
+ const companies=[[1045810,'NVIDIA CORP','NVDA','Nasdaq','3674','Semiconductors and related devices'],[320193,'Apple Inc.','AAPL','Nasdaq','3571','Electronic computers'],[19617,'JPMORGAN CHASE & CO','JPM','NYSE','6021','National commercial banks'],[789019,'MICROSOFT CORP','MSFT','Nasdaq','7372','Prepackaged software']];
  for(const [cik,name,ticker,exchange,sic,industry] of companies){
   await db.query('INSERT INTO companies(cik,legal_name,sic,sic_description) VALUES($1,$2,$3,$4) ON CONFLICT(cik) DO UPDATE SET sic=excluded.sic,sic_description=excluded.sic_description',[cik,name,sic,industry]);
   await db.query('INSERT INTO securities(cik,ticker,exchange) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[cik,ticker,exchange]);
-  await db.query('INSERT INTO company_history_jobs(cik,status) VALUES($1,$2) ON CONFLICT(cik) DO UPDATE SET status=excluded.status',[cik,cik===19617?'pending':'ready']);
+  await db.query('INSERT INTO company_history_jobs(cik,status) VALUES($1,$2) ON CONFLICT(cik) DO UPDATE SET status=excluded.status',[cik,cik===789019?'pending':'ready']);
  }
  await db.query("UPDATE filings SET status='ready' WHERE accession IN (SELECT DISTINCT accession FROM reviewed_filing_facts)");
  for(const [d,c] of snapshot.closes)await db.query("INSERT INTO price_daily(cik,exchange,ticker,traded_on,close,currency) VALUES(1045810,'Nasdaq','NVDA',$1,$2,'USD') ON CONFLICT DO NOTHING",[d,c]);
- console.log('QA seed loaded. NVIDIA fiscal history, Apple sparse periods and JPMorgan queued coverage. The worker is not started.');
+ console.log('QA seed loaded. NVIDIA fiscal history, Apple sparse periods, JPMorgan bank statements and Microsoft queued coverage. The worker is not started.');
 }finally{await db.end();}

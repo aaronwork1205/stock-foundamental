@@ -41,12 +41,14 @@ export async function storeYahooPrices(cik,exchange,ticker) {
   let result;
   try { result=await yahooPrices(ticker); }
   catch (providerError) {
-    const {rows}=await db.query(`SELECT p.traded_on::text AS traded_on,p.close::float8,p.currency,p.adjusted_close::float8,
+    const {rows}=await db.query(`SELECT p.traded_on::text AS traded_on,p.close::float8,p.currency,p.adjusted_close::float8,p.adjusted_source,
       (SELECT max(a.value)::float8 FROM corporate_actions a WHERE (a.cik,a.exchange,a.ticker,a.action_date)=(p.cik,p.exchange,p.ticker,p.traded_on) AND a.action_type='split' AND a.source='Yahoo Finance') AS split_ratio
       FROM price_daily p WHERE p.cik=$1 AND p.exchange=$2 AND p.ticker=$3 AND p.close>0 ORDER BY p.traded_on DESC LIMIT 1300`,[cik,exchange,ticker]);
     if (!rows.length) throw providerError;
     const currency=rows[0].currency;
-    return {symbol:ticker,currency,source:'Stored closing prices',stale:true,fetched_at:null,prices:rows.filter(p=>p.currency===currency).reverse()};
+    const prices=rows.filter(p=>p.currency===currency).reverse();let start=null,prior=null;
+    for(const p of prices){if(p.adjusted_source!=='Yahoo Finance'||p.adjusted_close==null){start=null;prior=null;continue;}if(!prior||Date.parse(p.traded_on)-Date.parse(prior)>10*864e5)start=p.traded_on;prior=p.traded_on;}
+    return {symbol:ticker,currency,source:'Stored closing prices',stale:true,fetched_at:null,split_coverage_from:start,prices};
   }
   const key=JSON.stringify([String(cik),exchange,ticker,result.fetched_at]);
   if (stored.has(key)) return result;

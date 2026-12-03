@@ -7,7 +7,8 @@ export function chartData(rows,{frequency='quarterly',mode='value',range=8,metri
   if (!['quarterly','annual','ttm'].includes(frequency)) throw new RangeError('Unsupported frequency');
   if (!['value','change','qoq','yoy','qoq_acceleration','yoy_acceleration','indexed'].includes(mode)) throw new RangeError('Unsupported chart mode');
   rows=rows.filter(row=>row.value!=null && String(row.value).trim()!=='' && Number.isFinite(Number(row.value)));
-  const periods=[...new Set(rows.filter(row=>frequency==='annual' ? duration(row)>=350 && duration(row)<=380 : duration(row)>=65 && duration(row)<=125)
+  const fiscalBalance=row=>!row.period_start && row.metric==='Total Assets' && (frequency!=='annual'||(/^10-K(?:\/A)?$/.test(row.form)&&row.report_date===row.period_end));
+  const periods=[...new Set(rows.filter(row=>fiscalBalance(row)||(frequency==='annual' ? duration(row)>=350 && duration(row)<=380 : duration(row)>=65 && duration(row)<=125))
     .map(row=>row.period_end))].sort();
   const starts=new Map();
   for (const row of rows) {
@@ -19,7 +20,7 @@ export function chartData(rows,{frequency='quarterly',mode='value',range=8,metri
     const snapshot=rows.find(row=>row.metric===metric && !row.period_start && row.period_end===date);
     if (snapshot) return snapshot;
     if (frequency==='ttm') {
-      if (metric.endsWith('EPS') || metric.endsWith('Shares')) return null;
+      if (metric.endsWith('EPS') || metric.endsWith('Shares')) return rows.find(r=>r.metric===metric && r.period_end===date && duration(r)>=350 && duration(r)<=380 && !r.inputs) || null;
       const candidates=rows.filter(row=>row.metric===metric && duration(row)>=65 && duration(row)<=125 && row.period_end<=date)
         .sort((a,b)=>b.period_end.localeCompare(a.period_end));
       const quarters=[];

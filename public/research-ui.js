@@ -231,7 +231,7 @@ export function insiderPanel(parent,data,{element,get,link}) {
   });
 }
 
-function peersPanel(parent,data,{element,get,format,link}) {
+function peersPanel(parent,data,{element,get,format,link,state}) {
   const section=element('details',null,parent);
   section.id='peers';
   section.className='research-disclosure';
@@ -241,6 +241,7 @@ function peersPanel(parent,data,{element,get,format,link}) {
   input.type='text';input.placeholder='AAPL, MSFT';input.required=true;
   const frequency=element('select',null,element('label',' Frequency ',form));
   for (const [value,name] of [['quarterly','Quarterly'],['annual','Annual'],['ttm','Trailing twelve months']]) element('option',name,frequency).value=value;
+  if(state)frequency.value=state.basis;section.addEventListener('toggle',()=>{if(section.open&&state)frequency.value=state.basis;});
   element('button','Compare',form).type='submit';
   const output=element('div',null,section);
   output.setAttribute('aria-live','polite');
@@ -293,17 +294,18 @@ function peerScatter(parent,companies,element,format) {
     element('option',label,xSelect).value=key;
     element('option',label,ySelect).value=key;
   }
-  ySelect.value='fcf_margin';
+  ySelect.value='operating_margin';
   const chart=element('div',null,section);
   chart.className='peer-scatter-wrap';
   function render() {
     chart.replaceChildren();
-    const points=companies.flatMap(company=>{
+    const candidates=companies.flatMap(company=>{
       const x=company.metrics.find(item=>item.key===xSelect.value);
       const y=company.metrics.find(item=>item.key===ySelect.value);
       return x?.value!=null && y?.value!=null ? [{company,x,y}] : [];
     });
-    if (points.length<2) {element('p','At least two companies need both selected metrics.',chart);return;}
+    const dated=candidates.filter(p=>p.x.period_end&&p.y.period_end&&p.x.period_end===p.y.period_end);const end=dated.map(p=>p.x.period_end).sort().at(-1);const points=dated.filter(p=>Date.parse(end)-Date.parse(p.x.period_end)<=92*864e5);if(candidates.length!==points.length)element('small','The plot excludes unmatched periods and fiscal ends more than 92 days behind the latest comparable observation. All reported dates remain in the table.',chart);
+    if (points.length<2) {element('p','At least two companies need both selected metrics in comparable periods.',chart);return;}
     const ns='http://www.w3.org/2000/svg';
     function svg(tag,attrs,parentNode) {
       const node=document.createElementNS(ns,tag);
@@ -629,7 +631,7 @@ export function renderMarketValuation(parent,data,helpers,marketCard) {
       const details=marketCard.querySelectorAll('small');
       if (details[1]) details[1].textContent=`Close ${latest.date} · shares ${latest.shares_date}`;
     } else if (marketCard?.querySelectorAll('small')[1]) {
-      marketCard.querySelectorAll('small')[1].textContent=latest.reason || 'Price or shares unavailable';
+      const s=marketCard.querySelectorAll('small')[1];s.textContent=latest.reason?.includes('split coverage')?'Split coverage unavailable':'Eligible share count unavailable';s.title=latest.reason||s.textContent;
     }
     const split=element('div',null,output);split.className='valuation-split';
     const histSide=element('div',null,split), compSide=element('div',null,split);
@@ -639,23 +641,26 @@ export function renderMarketValuation(parent,data,helpers,marketCard) {
     const heading=element('tr',null,element('thead',null,table));
     for (const label of ['Metric','Estimate','Basis']) element('th',label,heading);
     const body=element('tbody',null,table);
+    const unavailable=[];
     for (const [label,value,basis] of [
       ['Closing price',format(latest.close,'USD/shares'),latest.date],
       ['Market cap',format(latest.market_cap,'USD'),latest.shares_date ? `Shares observed ${latest.shares_date}` : (latest.reason || 'Shares unavailable')],
       ['P/E (TTM)',latest.pe==null?'N/A':latest.pe.toFixed(2)+'×',latest.pe==null ? (latest.missing_reasons?.pe||latest.reason||'Positive comparable trailing EPS required') : `EPS through ${latest.eps_end}`],
-      ['P/S (TTM)',latest.ps==null?'N/A':latest.ps.toFixed(2)+'×',latest.revenue_end ? `Revenue through ${latest.revenue_end}` : 'Four comparable quarters unavailable'],
-      ['P/B',latest.pb==null?'N/A':latest.pb.toFixed(2)+'×',latest.balance_date || 'Balance sheet unavailable'],
+      ['P/S (TTM)',latest.ps==null?'N/A':latest.ps.toFixed(2)+'×',latest.ps==null?(latest.reason||'Positive trailing revenue and four compatible quarters are required.'):`Revenue through ${latest.revenue_end}`],
+      ['P/B',latest.pb==null?'N/A':latest.pb.toFixed(2)+'×',latest.pb==null?(latest.reason||'Positive common equity at the balance-sheet date is required.'):latest.balance_date],
       ['P/FCF (TTM)',latest.pfcf==null?'N/A':latest.pfcf.toFixed(2)+'×',latest.pfcf==null?(latest.missing_reasons?.fcf||latest.reason||'Positive trailing FCF required'):(latest.fcf_end||latest.date)],
-      ['Earnings yield (TTM)',latest.earnings_yield==null?'N/A':latest.earnings_yield.toFixed(2)+'%',latest.date],
+      ['Earnings yield (TTM)',latest.earnings_yield==null?'N/A':latest.earnings_yield.toFixed(2)+'%',latest.earnings_yield==null?(latest.missing_reasons?.pe||latest.reason||'Trailing EPS unavailable'):latest.eps_end],
       ['FCF yield (TTM)',latest.fcf_yield==null?'N/A':latest.fcf_yield.toFixed(2)+'%',latest.fcf_yield==null?(latest.missing_reasons?.fcf||latest.reason||'Market cap and trailing FCF required'):(latest.fcf_end||latest.date)],
       ['Enterprise value',format(latest.enterprise_value,'USD'),latest.enterprise_value==null ? ('Missing '+(latest.missing_reasons?.enterprise_value||'debt, equity or cash components')) : latest.balance_date],
       ['EV / FCF (TTM)',money(latest.ev_fcf,'x'),latest.ev_fcf==null?(latest.missing_reasons?.enterprise_value||latest.missing_reasons?.fcf||'Positive enterprise value and FCF required'):(latest.fcf_end||latest.date)],
-      ['EV / Revenue (TTM)',latest.ev_revenue==null?'N/A':latest.ev_revenue.toFixed(2)+'×',latest.revenue_end || 'Comparable revenue unavailable'],
-      ['EV / estimated EBITDA (TTM)',latest.ev_ebitda==null?'N/A':latest.ev_ebitda.toFixed(2)+'×','Operating income + cash flow depreciation']
+      ['EV / Revenue (TTM)',latest.ev_revenue==null?'N/A':latest.ev_revenue.toFixed(2)+'×',latest.ev_revenue==null?(latest.missing_reasons?.enterprise_value||'Four comparable quarters of positive revenue required'):latest.revenue_end],
+      ['EV / estimated EBITDA (TTM)',latest.ev_ebitda==null?'N/A':latest.ev_ebitda.toFixed(2)+'×',latest.ev_ebitda==null?(latest.missing_reasons?.enterprise_value||'Four comparable quarters of operating income and depreciation required'):'Operating income + cash flow depreciation']
     ]) {
-      const row=element('tr',null,body);
-      element('th',label,row);element('td',value,row);element('td',basis,row);
+      if(value==='N/A'||value==='—'){unavailable.push([label,basis]);continue;}
+      const row=element('tr',null,body);element('th',label,row).scope='row';element('td',value,row);element('td',basis,row);
     }
+    if(unavailable.length){const d=element('details',null,compSide);d.className='unavailable-multiples';element('summary','Unavailable calculations ('+unavailable.length+')',d);const dl=element('dl',null,d);for(const [name,reason] of unavailable){element('dt',name,dl);element('dd',reason,dl);}}
+    if(history.stale)element('p','The price provider is unavailable. Observations retain their original trading dates.',output).className='period-source';
     element('small',history.note,output);
     if (latest.note) element('p',latest.note,output);
     if (latest.source_urls?.length) {

@@ -88,7 +88,7 @@ export function renderTrendChart(parent,rows,{element,format,link,state,set}) {
       element('span',point.row.inputs?'Derived':point.row.data_status || 'Reported',detail);
       const seen=new Set();
       for (const input of point.inputs) for (const source of sourceFacts(input)) {
-        if (source.url && !seen.has(source.url)) {seen.add(source.url);link(detail,'Source',source.url);}
+        if (source?.url && !seen.has(source.url)) {seen.add(source.url);link(detail,'Source',source.url);}
       }
     }
     function events(mark,point,metric) {
@@ -161,8 +161,9 @@ export function renderTrendChart(parent,rows,{element,format,link,state,set}) {
         const label=element('span',null,bar);label.className='chart-value';label.setAttribute('aria-hidden','true');
         element('strong',formatted(point.value,unit,format),label);
         const arrow=value=>value==null?'':value>0?'↑ ':value<0?'↓ ':'→ ';
-        element('span',`Growth ${arrow(point.qoq)}${signed(point.qoq,'%',format)}`,label);
-        element('span',`Accel. ${arrow(point.acceleration)}${signed(point.acceleration,'pp',format)}`,label);
+        const yearly=mode.value.startsWith('yoy')||frequency.value==='annual',growth=yearly?point.yoy:point.qoq,accel=yearly?point.yearAcceleration:point.acceleration;
+        element('span',`${yearly?'YoY':'QoQ'} ${arrow(growth)}${signed(growth,'%',format)}`,label);
+        element('span',`Accel. ${arrow(accel)}${signed(accel,'pp',format)}`,label);
         events(bar,point,series.metric);
       });
     });

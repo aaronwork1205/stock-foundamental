@@ -1,7 +1,8 @@
-import {seriesPlot,waterfall} from './plots.js';
+import {seriesPlot,waterfall,fundingComposition} from './plots.js';
 import {money,shortDate,frequencies,lenses,missingStatus,sourcesOf} from './desk-model.mjs';
 export function analysisLens(parent,data,{element:e,get,link,state,set}){
  const wrap=e('section',null,parent);wrap.id='fundamentals';
+ const bank=Number(data.company.sic)>=6000&&Number(data.company.sic)<=6799;
  const tabs=e('div',null,wrap);tabs.className='lens-tabs';
  const btns=new Map();for(const [key,spec] of Object.entries(lenses)){const b=e('button',spec.name,tabs);b.type='button';b.onclick=()=>{set('lens',key);chosen='';show();};btns.set(key,b);}
  const controls=e('div',null,wrap);controls.className='formbar';const date=e('input',null,e('label','Known by ',controls));date.type='date';date.value=state.known||'';
@@ -9,14 +10,17 @@ export function analysisLens(parent,data,{element:e,get,link,state,set}){
  const msg=e('p',null,wrap);msg.className='inline-status';msg.setAttribute('role','status');
  const area=e('div',null,wrap),alerts=e('div',null,wrap);let observations=[],req=0,chosen='',activeSignature='';
  function show(){
-  area.replaceChildren();const spec=lenses[state.lens]||lenses.growth;btns.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===state.lens)));if(!observations.length){e('p',date.value?'No eligible observations by this date.':missingStatus(data),area).className='empty-note';return;}
+  area.replaceChildren();const bankingHealth=bank&&state.lens==='health';const spec=bankingHealth?{name:'Balance sheet',question:'How are assets funded?',keys:['bank_assets','bank_liabilities','bank_equity'],categories:['Financial health','Capital efficiency']}:lenses[state.lens]||lenses.growth;btns.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===state.lens)));if(!observations.length){e('p',date.value?'No eligible observations by this date.':missingStatus(data),area).className='empty-note';return;}
   const layout=e('div',null,area);layout.className='analysis-grid';const main=e('div',null,layout),side=e('div',null,layout);main.className='sheet';side.className='sheet';
   const latest=[...new Set(observations.map(o=>o.period_end))].sort().at(-1);
   const last=observations.filter(o=>o.period_end===latest);const opts=last.filter(o=>spec.categories.includes(o.category));
   const title=e('div',null,main);title.className='sheet-heading';e('small','COMPARATIVE HISTORY',title);e('h3',spec.question,title);
   const keys=spec.keys;const histories=keys.map((key,i)=>{const hist=observations.filter(o=>o.key===key).sort((a,b)=>a.period_end.localeCompare(b.period_end));return {key,name:hist.at(-1)?.name||key,points:hist.map(o=>({date:o.period_end,value:o.value})),dash:i===2?'6 3':''};});
+  if(bankingHealth){e('p','Bank balance sheets use deposits and wholesale funding. Corporate liquidity and leverage ratios do not have the same interpretation.',main).className='period-source';
+   const series=['Total Assets','Total Liabilities','Shareholders’ Equity'].map(key=>({name:key,key,points:(data.financials||[]).filter(o=>o.metric===key&&!o.period_start&&(!date.value||o.available_at&&o.available_at.slice(0,10)<=date.value)).map(o=>({date:o.period_end,value:o.value}))}));if(date.value)e('p','The archived metric directory below uses your disclosure cutoff. Open Statements for exact balance-sheet figures.',main);else if(!fundingComposition(main,data.financials||[],[...new Set(last.map(x=>x.period_end).concat(observations.map(x=>x.period_end)))],v=>money(v,'USD')))seriesPlot(main,{title:'Reported balance sheet',definition:'USD · reported balance-sheet dates',series,formatValue:v=>money(v,'USD'),columns:true,zero:true,maxGap:385});}
   if(state.lens==='cash')waterfall(main,...keys.map(k=>last.find(o=>o.key===k)?.value),v=>money(v,'USD'));
-  seriesPlot(main,{title:state.lens==='cash'?'Cash flow history':spec.name+' comparison',definition:frequencies[state.basis]+' · '+(state.lens==='cash'?'USD':state.lens==='health'?'coverage multiples':state.lens==='growth'?'YoY growth, %':'margin, %')+' · fiscal period ends',series:histories,formatValue:v=>money(v,state.lens==='cash'?'USD':state.lens==='health'?'x':'%'),zero:state.lens==='growth'||state.lens==='margins',columns:state.lens==='cash',maxGap:state.basis==='annual'?385:125,missing:'No comparable observations for this group and period.'});
+  if(!bankingHealth)seriesPlot(main,{title:state.lens==='cash'?'Cash flow history':spec.name+' comparison',definition:frequencies[state.basis]+' · '+(state.lens==='cash'?'USD':state.lens==='health'?'coverage multiples':state.lens==='growth'?'YoY growth, %':'margin, %')+' · fiscal period ends',series:histories,formatValue:v=>money(v,state.lens==='cash'?'USD':state.lens==='health'?'x':'%'),zero:state.lens==='growth'||state.lens==='margins',columns:state.lens==='cash',maxGap:state.basis==='annual'?385:125,missing:'No comparable observations for this group and period.'});
+  if(state.lens==='health'&&!bank&&!date.value)fundingComposition(main,data.financials||[],[...new Set(observations.map(x=>x.period_end))],v=>money(v,'USD'));
   const sh=e('div',null,side);sh.className='sheet-heading';e('small','METRIC DIRECTORY',sh);e('h3','Period ended '+shortDate(latest),sh);
   const list=e('div',null,side);list.className='metric-directory';const detail=e('div',null,area);detail.className='source-inspector';
   function inspect(o){chosen=o.key;for(const b of list.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.key===chosen));detail.replaceChildren();

@@ -12,3 +12,8 @@ test('P/E has no share-count dependency and a missing latest quarter prevents ro
 const good=valueAtClose(quote,raw);assert.equal(good.pe,25);assert.equal(good.market_cap,null);assert.equal(good.fcf_yield,null);
 assert.equal(valueAtClose(quote,raw.filter(r=>!(r.metric==='Diluted EPS'&&r.period_end==='2025-12-31'))).pe,null);});
 test('missing source inputs do not become reported zero cash flow',()=>{const rows=facts();rows.find(r=>r.metric==='Capital Expenditures').value=null;assert.equal(prepare(rows).some(r=>r.metric==='Free Cash Flow'&&r.period_end==='2024-03-31'),false);});
+
+test('year-end TTM keeps a reported annual EPS when available',()=>{const f=facts();f.push({...f.find(r=>r.metric==='Diluted EPS'),period_start:'2025-01-01',period_end:'2025-12-31',value:4.15});const ds=statementData(prepare(f),{group:'Income Statement',frequency:'ttm',mode:'value'});assert.equal(ds.cell('Diluted EPS','2025-12-31').value,4.15);});
+test('a standalone balance sheet is inspectable without inventing income periods',()=>{const raw=[{metric:'Total Assets',period_start:null,period_end:'2025-12-31',report_date:'2025-12-31',form:'10-K',value:100,unit:'USD'}];const annual=statementData(raw,{group:'Balance Sheet',frequency:'annual',mode:'value'});assert.deepEqual(annual.periods,['2025-12-31']);assert.equal(annual.cell('Total Assets','2025-12-31').value,100);});
+
+test('unverified corporate actions keep a cached price usable without creating a multiple',()=>{const price={traded_on:'2026-01-20',close:100,currency:'USD',split_coverage_from:null};const p=valueAtClose(price,facts());assert.equal(p.close,100);assert.equal(p.pe,null);assert.match(p.missing_reasons.pe,/Split/);});

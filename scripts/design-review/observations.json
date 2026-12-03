@@ -230,6 +230,7 @@
           ]
         }
       ]
-    }
+    },
+    {"cik":19617,"name":"JPMORGAN CHASE & CO","filings":[{"accession":"0001628280-26-069523","form":"10-Q","filed":"2026-11-03","accepted_at":"2026-11-03T16:17:12-05:00","report_date":"2026-09-30","items":"","document":"jpm-20260930.htm","source":"jpm-20260930.htm","facts":[["Revenue","2026-07-01","2026-09-30","USD",50172000000],["Net Income","2026-07-01","2026-09-30","USD",15305000000],["Diluted EPS","2026-07-01","2026-09-30","USD/shares",5.57],["Diluted Weighted Average Shares","2026-07-01","2026-09-30","shares",2683000000],["Interest Income","2026-07-01","2026-09-30","USD",53056000000],["Interest Expense","2026-07-01","2026-09-30","USD",26020000000],["Revenue","2025-07-01","2025-09-30","USD",46427000000],["Net Income","2025-07-01","2025-09-30","USD",14393000000],["Diluted EPS","2025-07-01","2025-09-30","USD/shares",5.07],["Diluted Weighted Average Shares","2025-07-01","2025-09-30","shares",2767600000],["Interest Income","2025-07-01","2025-09-30","USD",49439000000],["Interest Expense","2025-07-01","2025-09-30","USD",25473000000],["Total Assets",null,"2026-09-30","USD",5091545000000],["Total Liabilities",null,"2026-09-30","USD",4719177000000],["Shareholders’ Equity",null,"2026-09-30","USD",372368000000],["Preferred Equity",null,"2026-09-30","USD",21040000000],["Long-Term Debt",null,"2026-09-30","USD",460160000000],["Total Assets",null,"2025-12-31","USD",4424900000000],["Total Liabilities",null,"2025-12-31","USD",4062462000000],["Shareholders’ Equity",null,"2025-12-31","USD",362438000000],["Preferred Equity",null,"2025-12-31","USD",20045000000],["Long-Term Debt",null,"2025-12-31","USD",435206000000]]}]}
   ]
 }
