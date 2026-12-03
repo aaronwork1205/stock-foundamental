@@ -11,7 +11,7 @@ function signed(value,unit,format) {
 }
 function sourceFacts(row) { return row?.inputs?.length ? row.inputs.flatMap(sourceFacts) : row ? [row] : []; }
 
-export function renderTrendChart(parent,rows,{element,format,link,state,set}) {
+export function renderTrendChart(parent,rows,{element,format,link,state,set,initialMetrics=['Revenue','Net Income','Free Cash Flow']}) {
   const section=element('section',null,parent);
   section.className='trend-panel';section.id='trends';
   element('small','OPERATING PERFORMANCE',section).className='kicker';
@@ -33,7 +33,7 @@ export function renderTrendChart(parent,rows,{element,format,link,state,set}) {
   const choices=element('details',null,controls);const summary=element('summary','Metrics',choices);
   const fields=element('div',null,choices);fields.className='chart-metrics';
   const saved=state?.chartMetrics?.split('|').filter(s=>options.has(s)).slice(0,4);
-  const selected=new Set(saved?.length?saved:['Revenue','Net Income','Free Cash Flow'].filter(metric=>options.has(metric)));
+  const selected=new Set(saved?.length?saved:initialMetrics.filter(metric=>options.has(metric)));
   if (!selected.size) selected.add(options.keys().next().value);
   const boxes=[];
   const legend=element('div',null,section);legend.className='chart-legend';
@@ -66,9 +66,9 @@ export function renderTrendChart(parent,rows,{element,format,link,state,set}) {
     if (!values.length) {element('p','No comparable values are available for this selection.',scroll);return;}
     let high=Math.max(0,...values), low=Math.min(0,...values);
     if (high===low) high=low+1;
-    const rough=(high-low)/4,power=10**Math.floor(Math.log10(rough)),raw=rough/power;const step=(raw<=1?1:raw<=2?2:raw<=2.5?2.5:raw<=5?5:10)*power;
+    const rough=(high-low)/4,power=10**Math.floor(Math.log10(rough)),raw=rough/power;const step=([1,2,2.5,3,4,5,10].find(s=>s>=raw)||10)*power;
     high=Math.ceil(high/step)*step;low=Math.floor(low/step)*step;
-    const span=high-low,zero=100*high/span;
+    const span=high-low,zero=100*high/span,ticks=Math.max(1,Math.round(span/step));
     dataset.series.forEach((series,i)=>{const item=element('span',series.metric,legend);item.style.borderColor=colors[i];});
     element('small',`${mode.options[mode.selectedIndex].text} · ${unit} · Fiscal period end`,legend);
     let active=null;
@@ -121,8 +121,8 @@ export function renderTrendChart(parent,rows,{element,format,link,state,set}) {
       const start=Date.parse(dataset.periods[0]),elapsed=Date.parse(dataset.periods.at(-1))-start;
       const x=index=>70+(width-100)*(elapsed?(Date.parse(dataset.periods[index])-start)/elapsed:.5);
       const y=value=>20+190*(high-value)/span;
-      for(let i=0;i<=4;i++) {
-        const value=high-i*span/4,axis=y(value);
+      for(let i=0;i<=ticks;i++) {
+        const value=high-i*span/ticks,axis=y(value);
         svg('line',{x1:70,x2:width-30,y1:axis,y2:axis,class:'line-grid'},chart);
         svg('text',{x:62,y:axis+4,'text-anchor':'end'},chart).textContent=formatted(value,unit,format);
       }
@@ -142,9 +142,9 @@ export function renderTrendChart(parent,rows,{element,format,link,state,set}) {
       return;
     }
     const plot=element('div',null,scroll);plot.className='chart-plot';plot.style.minWidth=dataset.periods.length>8?dataset.periods.length* 43+'px':'0';
-    for(let i=0;i<=4;i++) {
-      const tick=element('div',null,plot);tick.className='chart-tick';tick.style.top=(i*25)+'%';
-      element('span',formatted(high-i*span/4,unit,format),tick);
+    for(let i=0;i<=ticks;i++) {
+      const tick=element('div',null,plot);tick.className='chart-tick';tick.style.top=(i*100/ticks)+'%';
+      element('span',formatted(high-i*span/ticks,unit,format),tick);
     }
     const zeroLine=element('div',null,plot);zeroLine.className='chart-zero';zeroLine.style.top=zero+'%';
     dataset.periods.forEach((date,index)=>{

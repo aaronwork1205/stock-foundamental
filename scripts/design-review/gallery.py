@@ -23,7 +23,7 @@ for variant in ['before', 'after']:
     thumb.save(root / name, quality=75, optimize=True)
     if (root / variant / 'overview-1440.jpg').exists():
         print('QA_FRAME ' + name + ' ' + base64.b64encode((root / name).read_bytes()).decode('ascii'))
-for name in ['overview-1440.jpg', 'statements-1440.jpg','overview-390.jpg', 'fundamentals-1440.jpg']:
+for name in ['overview-1440.jpg', 'statements-1440.jpg','overview-390.jpg', 'fundamentals-1440.jpg','valuation-1440.jpg']:
     src = root / 'after' / name
     if src.exists():
         with Image.open(src) as im:
@@ -31,6 +31,12 @@ for name in ['overview-1440.jpg', 'statements-1440.jpg','overview-390.jpg', 'fun
             im.save(root / ('preview-' + name), quality=76, optimize=True)
         preview = root / ('preview-' + name)
         print('QA_FRAME ' + preview.name + ' ' + base64.b64encode(preview.read_bytes()).decode('ascii'))
+original = root / 'before' / 'overview-1440.jpg'
+if original.exists():
+    with Image.open(original) as im:
+        im.thumbnail((1050,860))
+        im.save(root / 'before-overview.jpg', quality=76, optimize=True)
+    print('QA_FRAME before-overview.jpg ' + base64.b64encode((root / 'before-overview.jpg').read_bytes()).decode('ascii'))
 rows = []
 for route in routes:
     for w in (1440,1920,1280,768,390):

@@ -629,9 +629,9 @@ export function renderMarketValuation(parent,data,helpers,marketCard) {
     if (latest.market_cap!=null && marketCard) {
       marketCard.querySelector('strong').textContent=format(latest.market_cap,'USD');
       const details=marketCard.querySelectorAll('small');
-      if (details[1]) details[1].textContent=`Close ${latest.date} · shares ${latest.shares_date}`;
+      if (details[1]) details[1].textContent=`Close ${latest.date} · shares ${latest.shares_date}${latest.shares_stale?' · Aged input':''}`;
     } else if (marketCard?.querySelectorAll('small')[1]) {
-      const s=marketCard.querySelectorAll('small')[1];s.textContent=latest.reason?.includes('split coverage')?'Split coverage unavailable':'Eligible share count unavailable';s.title=latest.reason||s.textContent;
+      const s=marketCard.querySelectorAll('small')[1];s.textContent=latest.reason?.includes('split coverage')?'Split coverage unavailable':latest.reason?.includes('450 days')?'Share count outdated':'Eligible share count unavailable';s.title=latest.reason||s.textContent;
     }
     const split=element('div',null,output);split.className='valuation-split';
     const histSide=element('div',null,split), compSide=element('div',null,split);
@@ -645,7 +645,7 @@ export function renderMarketValuation(parent,data,helpers,marketCard) {
     for (const [label,value,basis] of [
       ['Closing price',format(latest.close,'USD/shares'),latest.date],
       ['Market cap',format(latest.market_cap,'USD'),latest.shares_date ? `Shares observed ${latest.shares_date}` : (latest.reason || 'Shares unavailable')],
-      ['P/E (TTM)',latest.pe==null?'N/A':latest.pe.toFixed(2)+'×',latest.pe==null ? (latest.missing_reasons?.pe||latest.reason||'Positive comparable trailing EPS required') : `EPS through ${latest.eps_end}`],
+      ['P/E (TTM)',latest.pe==null?'N/A':latest.pe.toFixed(2)+'×',latest.pe==null ? (latest.missing_reasons?.pe||latest.reason||'Positive comparable trailing EPS required') : `${latest.eps_basis||'Diluted EPS'} through ${latest.eps_end}`],
       ['P/S (TTM)',latest.ps==null?'N/A':latest.ps.toFixed(2)+'×',latest.ps==null?(latest.reason||'Positive trailing revenue and four compatible quarters are required.'):`Revenue through ${latest.revenue_end}`],
       ['P/B',latest.pb==null?'N/A':latest.pb.toFixed(2)+'×',latest.pb==null?(latest.reason||'Positive common equity at the balance-sheet date is required.'):latest.balance_date],
       ['P/FCF (TTM)',latest.pfcf==null?'N/A':latest.pfcf.toFixed(2)+'×',latest.pfcf==null?(latest.missing_reasons?.fcf||latest.reason||'Positive trailing FCF required'):(latest.fcf_end||latest.date)],

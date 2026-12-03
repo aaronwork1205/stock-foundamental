@@ -39,7 +39,7 @@ SELECT * FROM candidates c WHERE c.period_end >= COALESCE($2::date,current_date)
   AND ($2::date IS NULL OR available_at < (($2::date+1)::timestamp AT TIME ZONE 'America/New_York'))
 )
 SELECT DISTINCT ON (c.metric,c.period_start,c.period_end,c.unit)
-  c.metric,c.tag,c.period_start::text,c.period_end::text,c.unit,c.value,c.url,c.accession,c.form,c.filed::text,c.report_date::text,c.available_at,c.data_status,
+  c.metric,c.tag,c.period_start::text,c.period_end::text,c.unit,c.value,c.url,c.accession,c.form,c.available_at,c.data_status,
   concat_ws('|',c.accession,c.metric,COALESCE(c.period_start::text,'instant'),c.period_end::text,c.unit,c.tag,COALESCE(c.superseded_at::text,'current')) AS fact_id,
   CASE WHEN c.metric IN ('Basic EPS','Diluted EPS') THEN (
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
@@ -50,7 +50,7 @@ SELECT DISTINCT ON (c.metric,c.period_start,c.period_end,c.unit)
     ) ORDER BY a.priority,a.available_at DESC), '[]'::jsonb)
     FROM eligible a WHERE a.metric=c.metric AND a.period_start IS NOT DISTINCT FROM c.period_start
       AND a.period_end=c.period_end AND a.unit=c.unit AND a.accession<>c.accession
-  ) ELSE '[]'::jsonb END AS comparables
+  ) ELSE '[]'::jsonb END AS comparables,c.filed::text AS filed,c.report_date::text AS report_date
 FROM eligible c
 ORDER BY c.metric,c.period_start,c.period_end,c.unit,c.priority,c.available_at DESC,c.filed DESC,c.accession DESC
 `;

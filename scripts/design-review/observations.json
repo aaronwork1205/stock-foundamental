@@ -3,58 +3,19 @@
   "close_source": "https://stockanalysis.com/stocks/nvda/history/",
   "close_note": "Selected unadjusted closing prices from the Close column. Observations with unknown corporate-action coverage are not proof of the absence of splits. No quotes after December 2 are included.",
   "closes": [
-    [
-      "2026-09-24",
-      224.58
-    ],
-    [
-      "2026-11-16",
-      156.14
-    ],
-    [
-      "2026-11-17",
-      155.46
-    ],
-    [
-      "2026-11-18",
-      150.96
-    ],
-    [
-      "2026-11-19",
-      145.98
-    ],
-    [
-      "2026-11-20",
-      125.53
-    ],
-    [
-      "2026-11-23",
-      165.05
-    ],
-    [
-      "2026-11-24",
-      155.38
-    ],
-    [
-      "2026-11-25",
-      149.3
-    ],
-    [
-      "2026-11-27",
-      150.49
-    ],
-    [
-      "2026-11-30",
-      152.55
-    ],
-    [
-      "2026-12-01",
-      156.67
-    ],
-    [
-      "2026-12-02",
-      151.72
-    ]
+    ["2026-09-24", 224.58],
+    ["2026-11-16", 156.14],
+    ["2026-11-17", 155.46],
+    ["2026-11-18", 150.96],
+    ["2026-11-19", 145.98],
+    ["2026-11-20", 125.53],
+    ["2026-11-23", 165.05],
+    ["2026-11-24", 155.38],
+    ["2026-11-25", 149.3],
+    ["2026-11-27", 150.49],
+    ["2026-11-30", 152.55],
+    ["2026-12-01", 156.67],
+    ["2026-12-02", 151.72]
   ],
   "batches": [
     {
@@ -178,6 +139,32 @@
             ["Capital Expenditures", "2025-07-28", "2025-10-26", "USD", 1637000000],
             ["Dividends Paid", "2025-07-28", "2025-10-26", "USD", 243000000]
           ]
+        },
+        {
+          "accession": "0001045810-25-000209",
+          "form": "10-Q",
+          "filed": "2025-08-27",
+          "accepted_at": "2025-08-27T16:52:07-04:00",
+          "report_date": "2025-07-27",
+          "items": "",
+          "document": "nvda-20250727.htm",
+          "source": "nvda-20250727.htm",
+          "facts": [
+            ["Diluted EPS", "2025-04-28", "2025-07-27", "USD/shares", 1.08]
+          ]
+        },
+        {
+          "accession": "0001045810-25-000230",
+          "form": "10-Q",
+          "filed": "2025-11-19",
+          "accepted_at": "2025-11-19T21:36:17Z",
+          "report_date": "2025-10-26",
+          "items": "",
+          "document": "nvda-20251026.htm",
+          "source": "nvda-20251026.htm",
+          "facts": [
+            ["Diluted EPS", "2025-07-28", "2025-10-26", "USD/shares", 1.3]
+          ]
         }
       ]
     },
@@ -231,6 +218,63 @@
         }
       ]
     },
-    {"cik":19617,"name":"JPMORGAN CHASE & CO","filings":[{"accession":"0001628280-26-069523","form":"10-Q","filed":"2026-11-03","accepted_at":"2026-11-03T16:17:12-05:00","report_date":"2026-09-30","items":"","document":"jpm-20260930.htm","source":"jpm-20260930.htm","facts":[["Revenue","2026-07-01","2026-09-30","USD",50172000000],["Net Income","2026-07-01","2026-09-30","USD",15305000000],["Diluted EPS","2026-07-01","2026-09-30","USD/shares",5.57],["Diluted Weighted Average Shares","2026-07-01","2026-09-30","shares",2683000000],["Interest Income","2026-07-01","2026-09-30","USD",53056000000],["Interest Expense","2026-07-01","2026-09-30","USD",26020000000],["Revenue","2025-07-01","2025-09-30","USD",46427000000],["Net Income","2025-07-01","2025-09-30","USD",14393000000],["Diluted EPS","2025-07-01","2025-09-30","USD/shares",5.07],["Diluted Weighted Average Shares","2025-07-01","2025-09-30","shares",2767600000],["Interest Income","2025-07-01","2025-09-30","USD",49439000000],["Interest Expense","2025-07-01","2025-09-30","USD",25473000000],["Total Assets",null,"2026-09-30","USD",5091545000000],["Total Liabilities",null,"2026-09-30","USD",4719177000000],["Shareholders’ Equity",null,"2026-09-30","USD",372368000000],["Preferred Equity",null,"2026-09-30","USD",21040000000],["Long-Term Debt",null,"2026-09-30","USD",460160000000],["Total Assets",null,"2025-12-31","USD",4424900000000],["Total Liabilities",null,"2025-12-31","USD",4062462000000],["Shareholders’ Equity",null,"2025-12-31","USD",362438000000],["Preferred Equity",null,"2025-12-31","USD",20045000000],["Long-Term Debt",null,"2025-12-31","USD",435206000000]]}]}
-  ]
+    {
+      "cik": 19617,
+      "name": "JPMORGAN CHASE & CO",
+      "filings": [
+        {
+          "accession": "0001628280-26-069523",
+          "form": "10-Q",
+          "filed": "2026-11-03",
+          "accepted_at": "2026-11-03T16:17:12-05:00",
+          "report_date": "2026-09-30",
+          "items": "",
+          "document": "jpm-20260930.htm",
+          "source": "jpm-20260930.htm",
+          "facts": [
+            ["Revenue", "2026-07-01", "2026-09-30", "USD", 50172000000],
+            ["Net Income", "2026-07-01", "2026-09-30", "USD", 15305000000],
+            ["Diluted EPS", "2026-07-01", "2026-09-30", "USD/shares", 5.57],
+            ["Diluted Weighted Average Shares", "2026-07-01", "2026-09-30", "shares", 2683000000],
+            ["Interest Income", "2026-07-01", "2026-09-30", "USD", 53056000000],
+            ["Interest Expense", "2026-07-01", "2026-09-30", "USD", 26020000000],
+            ["Revenue", "2025-07-01", "2025-09-30", "USD", 46427000000],
+            ["Net Income", "2025-07-01", "2025-09-30", "USD", 14393000000],
+            ["Diluted EPS", "2025-07-01", "2025-09-30", "USD/shares", 5.07],
+            ["Diluted Weighted Average Shares", "2025-07-01", "2025-09-30", "shares", 2767600000],
+            ["Interest Income", "2025-07-01", "2025-09-30", "USD", 49439000000],
+            ["Interest Expense", "2025-07-01", "2025-09-30", "USD", 25473000000],
+            ["Total Assets", null, "2026-09-30", "USD", 5091545000000],
+            ["Total Liabilities", null, "2026-09-30", "USD", 4719177000000],
+            ["Shareholders’ Equity", null, "2026-09-30", "USD", 372368000000],
+            ["Preferred Equity", null, "2026-09-30", "USD", 21040000000],
+            ["Long-Term Debt", null, "2026-09-30", "USD", 460160000000],
+            ["Total Assets", null, "2025-12-31", "USD", 4424900000000],
+            ["Total Liabilities", null, "2025-12-31", "USD", 4062462000000],
+            ["Shareholders’ Equity", null, "2025-12-31", "USD", 362438000000],
+            ["Preferred Equity", null, "2025-12-31", "USD", 20045000000],
+            ["Long-Term Debt", null, "2025-12-31", "USD", 435206000000]
+          ]
+        }
+      ]
+    }
+  ],
+  "additional_close_source": "https://finance.yahoo.com/quote/NVDA/history/",
+  "additional_closes": [
+    ["2026-03-31", 174.4],
+    ["2026-04-30", 199.57],
+    ["2026-05-29", 211.14],
+    ["2026-06-30", 200.09],
+    ["2026-07-31", 200.75],
+    ["2026-08-31", 220.78],
+    ["2026-09-30", 228.38],
+    ["2026-10-30", 204.64]
+  ],
+  "split_history": {
+    "from": "2024-06-11",
+    "through": "2026-12-02",
+    "source": "https://companiesmarketcap.com/nvidia/stock-splits/",
+    "issuer_confirmation": "https://investor.nvidia.com/files/doc_downloads/2024/06/nvidia-2024-stock-split_faq_investors.pdf",
+    "note": "The most recent recorded split traded on June 10, 2024. The verified interval begins the following day. No events occur in this interval."
+  }
 }

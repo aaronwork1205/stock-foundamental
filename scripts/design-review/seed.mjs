@@ -14,6 +14,7 @@ try{
   await db.query('INSERT INTO company_history_jobs(cik,status) VALUES($1,$2) ON CONFLICT(cik) DO UPDATE SET status=excluded.status',[cik,cik===789019?'pending':'ready']);
  }
  await db.query("UPDATE filings SET status='ready' WHERE accession IN (SELECT DISTINCT accession FROM reviewed_filing_facts)");
- for(const [d,c] of snapshot.closes)await db.query("INSERT INTO price_daily(cik,exchange,ticker,traded_on,close,currency) VALUES(1045810,'Nasdaq','NVDA',$1,$2,'USD') ON CONFLICT DO NOTHING",[d,c]);
+ for(const [d,c] of [...snapshot.closes,...snapshot.additional_closes])await db.query("INSERT INTO price_daily(cik,exchange,ticker,traded_on,close,currency) VALUES(1045810,'Nasdaq','NVDA',$1,$2,'USD') ON CONFLICT DO NOTHING",[d,c]);
+ const split=snapshot.split_history;await db.query("INSERT INTO split_history_coverage(exchange,ticker,cik,source,covers_from,covers_through) VALUES('Nasdaq','NVDA',1045810,$1,$2,$3) ON CONFLICT DO NOTHING",[split.source,split.from,split.through]);
  console.log('QA seed loaded. NVIDIA fiscal history, Apple sparse periods, JPMorgan bank statements and Microsoft queued coverage. The worker is not started.');
 }finally{await db.end();}

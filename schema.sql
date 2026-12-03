@@ -197,3 +197,11 @@ CREATE TABLE IF NOT EXISTS insider_bulk_transactions (
   PRIMARY KEY(accession,transaction_kind,transaction_id)
 );
 CREATE INDEX IF NOT EXISTS insider_bulk_issuer ON insider_bulk_transactions(issuer_cik,transaction_date DESC);
+
+-- A quote alone cannot establish that corporate actions have been checked.
+CREATE TABLE IF NOT EXISTS split_history_coverage (
+  exchange text NOT NULL, ticker text NOT NULL, cik bigint NOT NULL, source text NOT NULL,
+  covers_from date NOT NULL, covers_through date NOT NULL, checked_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (exchange,ticker,cik,source), CHECK (covers_from <= covers_through),
+  FOREIGN KEY (exchange,ticker,cik) REFERENCES securities(exchange,ticker,cik)
+);

@@ -48,7 +48,10 @@ export async function storeYahooPrices(cik,exchange,ticker) {
     const currency=rows[0].currency;
     const prices=rows.filter(p=>p.currency===currency).reverse();let start=null,prior=null;
     for(const p of prices){if(p.adjusted_source!=='Yahoo Finance'||p.adjusted_close==null){start=null;prior=null;continue;}if(!prior||Date.parse(p.traded_on)-Date.parse(prior)>10*864e5)start=p.traded_on;prior=p.traded_on;}
-    return {symbol:ticker,currency,source:'Stored closing prices',stale:true,fetched_at:null,split_coverage_from:start,prices};
+    const coverage=await db.query('SELECT covers_from::text,source FROM split_history_coverage WHERE cik=$1 AND exchange=$2 AND ticker=$3 AND covers_through>=$4::date ORDER BY covers_from ASC LIMIT 1',[cik,exchange,ticker,prices.at(-1).traded_on]);
+    const window=coverage.rows[0];const source=window?.source||'Yahoo Finance';
+    const events=await db.query("SELECT action_date::text AS date,value::float8,'split' AS type FROM corporate_actions WHERE cik=$1 AND exchange=$2 AND ticker=$3 AND source=$4 AND action_type='split' AND action_date<=$5::date ORDER BY action_date",[cik,exchange,ticker,source,prices.at(-1).traded_on]);
+    return {symbol:ticker,currency,source:'Stored closing prices',stale:true,fetched_at:null,split_coverage_from:window?.covers_from||start,split_events:events.rows,prices};
   }
   const key=JSON.stringify([String(cik),exchange,ticker,result.fetched_at]);
   if (stored.has(key)) return result;
@@ -77,6 +80,10 @@ export async function storeYahooPrices(cik,exchange,ticker) {
       FROM jsonb_to_recordset($4) AS p(traded_on date,split_ratio numeric) WHERE p.split_ratio>0
       ON CONFLICT(exchange,ticker,cik,action_date,action_type,source) DO UPDATE SET value=excluded.value
     `,[exchange,ticker,cik,JSON.stringify(result.prices)]);
+    const dates=result.prices.map(p=>p.traded_on).sort();
+    if(dates.length)await client.query(`INSERT INTO split_history_coverage(exchange,ticker,cik,source,covers_from,covers_through) VALUES($1,$2,$3,'Yahoo Finance',$4,$5)
+      ON CONFLICT(exchange,ticker,cik,source) DO UPDATE SET covers_from=excluded.covers_from,covers_through=excluded.covers_through,checked_at=now()
+      WHERE excluded.covers_through>=split_history_coverage.covers_through`,[exchange,ticker,cik,dates[0],dates.at(-1)]);
   }).then(()=>{
     if (stored.size>=128) stored.delete(stored.keys().next().value);
     stored.set(key,true);
